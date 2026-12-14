@@ -1,6 +1,50 @@
-@LCR_API_HostAddress = http://localhost:5048
+@host = https://localhost:7245
+# Paste the accessToken from the login response here.
+@token = paste-token-here
 
-GET {{LCR_API_HostAddress}}/weatherforecast/
-Accept: application/json
+### Register
+POST {{host}}/api/account/register
+Content-Type: application/json
 
-###
+{
+  "email": "leo@example.com",
+  "password": "Passw0rd!",
+  "name": "Leo"
+}
+
+### Login
+POST {{host}}/api/account/login
+Content-Type: application/json
+
+{
+  "email": "leo@example.com",
+  "password": "Passw0rd!"
+}
+
+### Get profile (use the profileId from Register)
+GET {{host}}/api/account/profiles/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}
+
+### Get the profile owner's address
+GET {{host}}/api/account/profiles/00000000-0000-0000-0000-000000000000/address
+Authorization: Bearer {{token}}
+
+### Upload a file
+POST {{host}}/api/archive
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data; boundary=lcr
+
+--lcr
+Content-Disposition: form-data; name="Name"
+
+My resume
+--lcr
+Content-Disposition: form-data; name="File"; filename="resume.pdf"
+Content-Type: application/pdf
+
+< ./resume.pdf
+--lcr--
+
+### Download a file (use the id from the upload)
+GET {{host}}/api/archive/00000000-0000-0000-0000-000000000000
+Authorization: Bearer {{token}}

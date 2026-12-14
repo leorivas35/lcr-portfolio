@@ -68,4 +68,41 @@ internal sealed class ProfileReadService(ApplicationContext context) : IProfileR
             .Select(s_toDetail)
             .FirstOrDefaultAsync(cancellationToken);
     }
+
+    /// <inheritdoc />
+    public Task<ProfileOwner?> GetOwnerAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return context.Profiles
+            .AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(p => new ProfileOwner(p.Id, p.OwnerId))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid?> GetIdByOwnerAsync(string ownerId, CancellationToken cancellationToken = default)
+    {
+        // Guid? in the projection, so "no row" comes back as null instead of Guid.Empty.
+        return await context.Profiles
+            .AsNoTracking()
+            .Where(p => p.OwnerId == ownerId)
+            .Select(p => (Guid?)p.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    /// <inheritdoc />
+    public Task<GetProfileAddress.AddressDto?> GetOwnerAddressAsync(string ownerId, CancellationToken cancellationToken = default)
+    {
+        // The address is an owned type stored in AspNetUsers (Address_* columns).
+        return context.Users
+            .AsNoTracking()
+            .Where(u => u.Id == ownerId && u.Address != null)
+            .Select(u => new GetProfileAddress.AddressDto(
+                u.Address!.Street,
+                u.Address.City,
+                u.Address.State,
+                u.Address.PostalCode,
+                u.Address.Country))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
 }

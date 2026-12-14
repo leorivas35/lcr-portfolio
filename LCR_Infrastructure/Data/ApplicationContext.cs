@@ -25,10 +25,10 @@ public class ApplicationContext(DbContextOptions<ApplicationContext> options)
     /// <summary>The AddressHistories table.</summary>
     public DbSet<AddressHistory> AddressHistories => Set<AddressHistory>();
 
-    /// <summary>The FileDocuments table (metadata only; the bytes live in IFileStorage).</summary>
+    /// <summary>The FileDocuments table (metadata and bytes).</summary>
     public DbSet<FileDocument> FileDocuments => Set<FileDocument>();
 
-    /// <summary>The FileImages table (metadata only; the bytes live in IFileStorage).</summary>
+    /// <summary>The FileImages table (metadata and bytes).</summary>
     public DbSet<FileImage> FileImages => Set<FileImage>();
 
     /// <summary>

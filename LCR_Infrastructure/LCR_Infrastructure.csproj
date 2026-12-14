@@ -20,6 +20,10 @@
 
   <ItemGroup>
     <!-- Pinned to the 10.0.x line: the 11.x packages target net11.0. -->
+    <PackageReference Include="Azure.Extensions.AspNetCore.Configuration.Secrets" Version="1.5.2" />
+    <PackageReference Include="Azure.Identity" Version="1.21.0" />
+    <PackageReference Include="Azure.Security.KeyVault.Secrets" Version="4.12.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.AzureAppConfiguration" Version="8.6.1" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
@@ -32,6 +36,11 @@
     <!-- JwtBearer pulls 10.0.2 through Microsoft.IdentityModel.Tokens, which has a known
          vulnerability (GHSA-jhxf-6qff-p2jg). This direct reference lifts it to a fixed version. -->
     <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the test project reach internal services such as JwtTokenService. -->
+    <InternalsVisibleTo Include="LCR_Tests" />
   </ItemGroup>
 
 </Project>

@@ -1,16 +1,24 @@
+using Azure.Security.KeyVault.Secrets;
+using LCR_Application.Common.Files;
 using LCR_Application.Common.Persistence;
+using LCR_Application.Common.Security;
 using LCR_Application.Common.Storage;
 using LCR_Application.Features.Profiles;
+using LCR_Infrastructure.Configuration;
 using LCR_Infrastructure.Data;
 using LCR_Infrastructure.Data.Interceptors;
 using LCR_Infrastructure.Data.Repositories;
 using LCR_Infrastructure.SecurityManager.AspNetIdentity;
+using LCR_Infrastructure.SecurityManager.Jwt;
+using LCR_Infrastructure.Services.Files;
 using LCR_Infrastructure.Services.Profiles;
+using LCR_Infrastructure.Services.Secrets;
 using LCR_Infrastructure.Services.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace LCR_Infrastructure;
 
@@ -55,10 +63,54 @@ public static class DependencyInjection
         services.Configure<LocalFileStorageOptions>(configuration.GetSection(LocalFileStorageOptions.SectionName));
         services.AddSingleton<IFileStorage, LocalFileStorage>();
 
-        services.AddIdentityCore<AppUser>()
+        // Archive: the file bytes are stored in the database (FileDocuments and FileImages tables).
+        services.AddScoped(typeof(IStoredFileStore<>), typeof(StoredFileStore<>));
+
+        services.AddIdentityCore<AppUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+                options.Lockout.MaxFailedAccessAttempts = 5;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+            })
             .AddRoles<IdentityRole>()
             .AddEntityFrameworkStores<ApplicationContext>();
 
+        services.AddScoped<IIdentityService, IdentityService>();
+
+        // Options pattern: bound from the "Jwt" section, checked when the app starts.
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        AddSecretProvider(services, configuration);
+
         return services;
+    }
+
+    /// <summary>
+    /// Registers <see cref="ISecretProvider"/>: Azure Key Vault when "KeyVault:VaultUri" is set,
+    /// configuration (user secrets, environment variables) otherwise.
+    /// </summary>
+    private static void AddSecretProvider(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(KeyVaultOptions.SectionName);
+        services.Configure<KeyVaultOptions>(section);
+
+        var keyVault = section.Get<KeyVaultOptions>() ?? new KeyVaultOptions();
+        if (!keyVault.IsConfigured)
+        {
+            services.AddSingleton<ISecretProvider, ConfigurationSecretProvider>();
+            return;
+        }
+
+        services.AddSingleton(sp =>
+        {
+            var settings = sp.GetRequiredService<IOptions<KeyVaultOptions>>().Value;
+            return new SecretClient(new Uri(settings.VaultUri!), AzureConfigurationExtensions.CreateCredential(settings));
+        });
+        services.AddSingleton<ISecretProvider, KeyVaultSecretProvider>();
     }
 }

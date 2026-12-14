@@ -23,6 +23,12 @@ internal sealed class ProfileConfiguration : BaseEntityConfiguration<Profile>
         // GetProfileList filters and sorts by name, so an index makes those queries fast.
         builder.HasIndex(p => p.Name);
 
+        // One profile per user account. The filter lets profiles that no account owns coexist.
+        builder.Property(p => p.OwnerId).HasMaxLength(Profile.OwnerIdMaxLength);
+        builder.HasIndex(p => p.OwnerId)
+            .IsUnique()
+            .HasFilter("[OwnerId] IS NOT NULL");
+
         // The children are part of the Profile aggregate: deleting a profile deletes them.
         // The foreign key is a shadow property (it exists in the database and the EF model,
         // not in the C# class), because the Domain classes do not expose it.

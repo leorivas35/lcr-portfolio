@@ -32,4 +32,25 @@ public interface IProfileReadService
     /// <param name="cancellationToken">Cancels the database query.</param>
     /// <returns>The profile, or null when it does not exist.</returns>
     Task<GetProfileSingle.ProfileDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds who owns a profile, for access checks.</summary>
+    /// <param name="id">The profile's id.</param>
+    /// <param name="cancellationToken">Cancels the database query.</param>
+    /// <returns>The owner, or null when the profile does not exist.</returns>
+    Task<ProfileOwner?> GetOwnerAsync(Guid id, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds the profile a user account owns.</summary>
+    /// <param name="ownerId">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the database query.</param>
+    /// <returns>The profile id, or null when the user has no profile.</returns>
+    Task<Guid?> GetIdByOwnerAsync(string ownerId, CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the postal address of the user who owns a profile.</summary>
+    /// <param name="ownerId">The user's id.</param>
+    /// <param name="cancellationToken">Cancels the database query.</param>
+    /// <returns>The address, or null when the user has none.</returns>
+    Task<GetProfileAddress.AddressDto?> GetOwnerAddressAsync(string ownerId, CancellationToken cancellationToken = default);
 }
+
+/// <summary>A profile id and the id of the user who owns it (null when no account owns it).</summary>
+public sealed record ProfileOwner(Guid ProfileId, string? OwnerId);
