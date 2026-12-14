@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <RootNamespace>LCR_Application</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\LCR_Domain\LCR_Domain.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Pinned to the 10.0.x line: the 11.x packages target net11.0. -->
+    <PackageReference Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Lets the test project reach the internal handlers and validators. -->
+    <InternalsVisibleTo Include="LCR_Tests" />
+  </ItemGroup>
+
+</Project>
