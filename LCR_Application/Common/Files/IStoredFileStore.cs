@@ -1,4 +1,4 @@
-using LCR_Domain.Common;
+﻿using LCR_Domain.Common;
 
 namespace LCR_Application.Common.Files;
 

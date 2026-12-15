@@ -1,4 +1,4 @@
-using LCR_API.Common;
+﻿using LCR_API.Common;
 using LCR_Application.Common.Messaging;
 using LCR_Application.Features.Profiles.Commands;
 using LCR_Application.Features.Profiles.Queries;

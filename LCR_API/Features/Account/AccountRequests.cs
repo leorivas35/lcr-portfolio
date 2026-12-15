@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using LCR_Application.Features.Profiles.Commands;
 
 namespace LCR_API.Features.Account;

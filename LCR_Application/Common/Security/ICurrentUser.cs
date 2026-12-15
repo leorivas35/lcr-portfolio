@@ -1,4 +1,4 @@
-namespace LCR_Application.Common.Security;
+﻿namespace LCR_Application.Common.Security;
 
 /// <summary>
 /// The user who sent the current request. The API implements it from the validated

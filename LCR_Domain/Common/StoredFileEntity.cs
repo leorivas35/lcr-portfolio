@@ -1,4 +1,4 @@
-namespace LCR_Domain.Common;
+﻿namespace LCR_Domain.Common;
 
 /// <summary>
 /// Base type for every entity that holds an uploaded file (resume, music, PDF, image, ...).

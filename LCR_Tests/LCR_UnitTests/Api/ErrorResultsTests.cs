@@ -1,11 +1,11 @@
-using LCR_API.Common;
+﻿using LCR_API.Common;
 using LCR_Application.Common.Results;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Infrastructure;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace LCR_Tests.Api;
+namespace LCR_UnitTests.Api;
 
 public sealed class ErrorResultsTests
 {

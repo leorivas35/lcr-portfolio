@@ -1,7 +1,7 @@
-using LCR_API.Features.Archive;
+﻿using LCR_API.Features.Archive;
 using Microsoft.AspNetCore.Http;
 
-namespace LCR_Tests.Api;
+namespace LCR_UnitTests.Api;
 
 public sealed class ArchiveControllerTests
 {

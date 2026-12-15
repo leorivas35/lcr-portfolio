@@ -1,4 +1,4 @@
-using System.Linq.Expressions;
+﻿using System.Linq.Expressions;
 using LCR_Application.Common.Results;
 using LCR_Application.Features.Profiles;
 using LCR_Application.Features.Profiles.Queries;

@@ -1,18 +1,18 @@
-using LCR_Application.Common.Files;
+﻿using LCR_Application.Common.Files;
 using LCR_Application.Features.FileDocuments;
 using LCR_Application.Features.Profiles.Commands;
 using Microsoft.Extensions.Options;
 
-namespace LCR_Tests.Application;
+namespace LCR_UnitTests.Application;
 
 public sealed class ValidatorTests
 {
-    private static readonly IOptions<FileUploadOptions> Limits = Options.Create(new FileUploadOptions { MaxFileSizeBytes = 100 });
+    private static readonly IOptions<FileUploadOptions> s_limits = Options.Create(new FileUploadOptions { MaxFileSizeBytes = 100 });
 
     [Fact]
     public void Create_file_needs_a_name_and_a_file_within_the_limit()
     {
-        var validator = new CreateFileDocument.Validator(Limits);
+        var validator = new CreateFileDocument.Validator(s_limits);
         var command = new CreateFileDocument.Command("", null, new FileUpload(Stream.Null, "a.pdf", "application/pdf", 101));
 
         var result = validator.Validate(command);
@@ -24,7 +24,7 @@ public sealed class ValidatorTests
     [Fact]
     public void Create_file_accepts_a_valid_upload()
     {
-        var validator = new CreateFileDocument.Validator(Limits);
+        var validator = new CreateFileDocument.Validator(s_limits);
         var command = new CreateFileDocument.Command("Song", "Demo", new FileUpload(Stream.Null, "song.mp3", "audio/mpeg", 50));
 
         Assert.True(validator.Validate(command).IsValid);
@@ -33,7 +33,7 @@ public sealed class ValidatorTests
     [Fact]
     public void Update_file_does_not_need_a_new_file()
     {
-        var validator = new UpdateFileDocument.Validator(Limits);
+        var validator = new UpdateFileDocument.Validator(s_limits);
 
         Assert.True(validator.Validate(new UpdateFileDocument.Command(Guid.NewGuid(), "Name", null, null)).IsValid);
     }

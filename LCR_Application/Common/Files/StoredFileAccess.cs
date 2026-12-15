@@ -1,4 +1,4 @@
-using LCR_Application.Common.Security;
+﻿using LCR_Application.Common.Security;
 
 namespace LCR_Application.Common.Files;
 

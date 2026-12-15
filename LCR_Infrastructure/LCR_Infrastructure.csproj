@@ -40,7 +40,7 @@
 
   <ItemGroup>
     <!-- Lets the test project reach internal services such as JwtTokenService. -->
-    <InternalsVisibleTo Include="LCR_Tests" />
+    <InternalsVisibleTo Include="LCR_UnitTests" />
   </ItemGroup>
 
 </Project>

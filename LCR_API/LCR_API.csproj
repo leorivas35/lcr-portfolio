@@ -23,7 +23,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="LCR_Tests" />
+    <InternalsVisibleTo Include="LCR_UnitTests" />
   </ItemGroup>
 
 </Project>

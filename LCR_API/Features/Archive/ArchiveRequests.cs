@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using LCR_Domain.Common;
 
 namespace LCR_API.Features.Archive;

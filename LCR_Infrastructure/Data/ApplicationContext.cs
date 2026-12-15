@@ -1,4 +1,4 @@
-using LCR_Domain.Entities;
+﻿using LCR_Domain.Entities;
 using LCR_Infrastructure.SecurityManager.AspNetIdentity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;

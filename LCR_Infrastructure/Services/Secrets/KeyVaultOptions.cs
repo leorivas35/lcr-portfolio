@@ -1,4 +1,4 @@
-namespace LCR_Infrastructure.Services.Secrets;
+﻿namespace LCR_Infrastructure.Services.Secrets;
 
 /// <summary>
 /// Where the Azure Key Vault is, read from the "KeyVault" configuration section.

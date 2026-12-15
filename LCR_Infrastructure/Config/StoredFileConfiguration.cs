@@ -1,4 +1,4 @@
-using LCR_Domain.Common;
+﻿using LCR_Domain.Common;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace LCR_Infrastructure.Config;

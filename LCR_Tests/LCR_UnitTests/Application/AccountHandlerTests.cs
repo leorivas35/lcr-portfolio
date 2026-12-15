@@ -1,10 +1,10 @@
-using LCR_Application.Common.Results;
+﻿using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
 using LCR_Application.Features.Profiles;
 using LCR_Application.Features.Profiles.Commands;
 using LCR_Application.Features.Profiles.Queries;
 
-namespace LCR_Tests.Application;
+namespace LCR_UnitTests.Application;
 
 public sealed class AccountHandlerTests
 {

@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+﻿using System.Collections.Concurrent;
 using Azure;
 using Azure.Security.KeyVault.Secrets;
 using LCR_Application.Common.Security;

@@ -1,4 +1,4 @@
-namespace LCR_Application.Common.Security;
+﻿namespace LCR_Application.Common.Security;
 
 /// <summary>
 /// Reads passwords, keys and other sensitive values at run time. Infrastructure reads them

@@ -1,9 +1,9 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 
-namespace LCR_Tests.Api;
+namespace LCR_IntegrationTests.Api;
 
 /// <summary>
 /// Starts the real API in memory (no database is touched) to check the pieces that only
@@ -34,7 +34,7 @@ public sealed class ApiPipelineTests : IClassFixture<ApiPipelineTests.Factory>
     [InlineData("/api/account/profiles/0193c1a0-0000-7000-8000-000000000001/address")]
     public async Task Protected_endpoints_need_a_token(string url)
     {
-        var response = await _factory.CreateClient().GetAsync(url, TestContext.Current.CancellationToken);
+        var response = await _factory.CreateClient().GetAsync(url);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -44,11 +44,10 @@ public sealed class ApiPipelineTests : IClassFixture<ApiPipelineTests.Factory>
     {
         var response = await _factory.CreateClient().PostAsJsonAsync(
             "/api/account/login",
-            new { email = "not-an-email", password = "" },
-            TestContext.Current.CancellationToken);
+            new { email = "not-an-email", password = "" });
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+        var body = await response.Content.ReadAsStringAsync();
         Assert.Contains("Email", body);
         Assert.Contains("Password", body);
     }
@@ -61,7 +60,7 @@ public sealed class ApiPipelineTests : IClassFixture<ApiPipelineTests.Factory>
         request.Headers.Add("Access-Control-Request-Method", "POST");
         request.Headers.Add("Access-Control-Request-Headers", "authorization");
 
-        var response = await _factory.CreateClient().SendAsync(request, TestContext.Current.CancellationToken);
+        var response = await _factory.CreateClient().SendAsync(request);
 
         Assert.Equal("http://localhost:4200", response.Headers.GetValues("Access-Control-Allow-Origin").Single());
     }
@@ -69,7 +68,7 @@ public sealed class ApiPipelineTests : IClassFixture<ApiPipelineTests.Factory>
     [Fact]
     public async Task OpenApi_document_lists_the_endpoints_and_the_bearer_scheme()
     {
-        var json = await _factory.CreateClient().GetStringAsync("/openapi/v1.json", TestContext.Current.CancellationToken);
+        var json = await _factory.CreateClient().GetStringAsync("/openapi/v1.json");
 
         Assert.Contains("/api/archive/{id}", json);
         Assert.Contains("/api/account/login", json);

@@ -1,4 +1,4 @@
-using LCR_Application.Features.Profiles.Commands;
+﻿using LCR_Application.Features.Profiles.Commands;
 using LCR_Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;

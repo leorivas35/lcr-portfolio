@@ -1,4 +1,4 @@
-using FluentValidation;
+﻿using FluentValidation;
 using LCR_Domain.Common;
 using Microsoft.Extensions.Options;
 

@@ -1,4 +1,4 @@
-using LCR_Application.Common.Files;
+﻿using LCR_Application.Common.Files;
 using LCR_Application.Common.Persistence;
 using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
@@ -8,14 +8,14 @@ using LCR_Application.Features.Profiles;
 using LCR_Domain.Entities;
 using Microsoft.Extensions.Options;
 
-namespace LCR_Tests.Application;
+namespace LCR_UnitTests.Application;
 
 public sealed class StoredFileHandlerTests
 {
     private const string Owner = "user-1";
     private const string Stranger = "user-2";
 
-    private static readonly IOptions<FileUploadOptions> Limits = Options.Create(new FileUploadOptions { MaxFileSizeBytes = 1024 });
+    private static readonly IOptions<FileUploadOptions> s_limits = Options.Create(new FileUploadOptions { MaxFileSizeBytes = 1024 });
 
     private readonly IStoredFileStore<FileDocument> _documents = Substitute.For<IStoredFileStore<FileDocument>>();
     private readonly IStoredFileStore<FileImage> _images = Substitute.For<IStoredFileStore<FileImage>>();
@@ -40,7 +40,7 @@ public sealed class StoredFileHandlerTests
     {
         var profileId = Guid.NewGuid();
         _profiles.GetIdByOwnerAsync(Owner, Arg.Any<CancellationToken>()).Returns(profileId);
-        var handler = new CreateFileDocument.Handler(_documents, _profiles, new FakeCurrentUser(Owner), _unitOfWork, Limits);
+        var handler = new CreateFileDocument.Handler(_documents, _profiles, new FakeCurrentUser(Owner), _unitOfWork, s_limits);
 
         var result = await handler.HandleAsync(new CreateFileDocument.Command(" Resume ", null, Upload([1, 2, 3], "C:\\temp\\resume.pdf")));
 
@@ -58,7 +58,7 @@ public sealed class StoredFileHandlerTests
     public async Task Create_image_reports_the_image_kind()
     {
         _profiles.GetIdByOwnerAsync(Owner, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
-        var handler = new CreateFileImage.Handler(_images, _profiles, new FakeCurrentUser(Owner), _unitOfWork, Limits);
+        var handler = new CreateFileImage.Handler(_images, _profiles, new FakeCurrentUser(Owner), _unitOfWork, s_limits);
 
         var result = await handler.HandleAsync(new CreateFileImage.Command("Me", "Headshot", Upload([9], "me.png", "image/png")));
 
@@ -68,7 +68,7 @@ public sealed class StoredFileHandlerTests
     [Fact]
     public async Task Create_without_a_signed_in_user_is_unauthorized()
     {
-        var handler = new CreateFileDocument.Handler(_documents, _profiles, FakeCurrentUser.Anonymous, _unitOfWork, Limits);
+        var handler = new CreateFileDocument.Handler(_documents, _profiles, FakeCurrentUser.Anonymous, _unitOfWork, s_limits);
 
         var result = await handler.HandleAsync(new CreateFileDocument.Command("x", null, Upload([1])));
 
@@ -79,7 +79,7 @@ public sealed class StoredFileHandlerTests
     public async Task Create_for_a_user_without_a_profile_is_not_found()
     {
         _profiles.GetIdByOwnerAsync(Owner, Arg.Any<CancellationToken>()).Returns((Guid?)null);
-        var handler = new CreateFileDocument.Handler(_documents, _profiles, new FakeCurrentUser(Owner), _unitOfWork, Limits);
+        var handler = new CreateFileDocument.Handler(_documents, _profiles, new FakeCurrentUser(Owner), _unitOfWork, s_limits);
 
         var result = await handler.HandleAsync(new CreateFileDocument.Command("x", null, Upload([1])));
 
@@ -91,7 +91,7 @@ public sealed class StoredFileHandlerTests
     public async Task Create_refuses_a_stream_longer_than_the_limit_even_if_the_client_lies_about_its_length()
     {
         _profiles.GetIdByOwnerAsync(Owner, Arg.Any<CancellationToken>()).Returns(Guid.NewGuid());
-        var handler = new CreateFileDocument.Handler(_documents, _profiles, new FakeCurrentUser(Owner), _unitOfWork, Limits);
+        var handler = new CreateFileDocument.Handler(_documents, _profiles, new FakeCurrentUser(Owner), _unitOfWork, s_limits);
         var lying = new FileUpload(new MemoryStream(new byte[2048]), "big.bin", "application/octet-stream", 10);
 
         var result = await handler.HandleAsync(new CreateFileDocument.Command("big", null, lying));
@@ -139,7 +139,7 @@ public sealed class StoredFileHandlerTests
     {
         var id = Guid.NewGuid();
         _documents.FindAsync(id, Arg.Any<CancellationToken>()).Returns(Record(id, Owner));
-        var handler = new UpdateFileDocument.Handler(_documents, new FakeCurrentUser(Stranger), Limits);
+        var handler = new UpdateFileDocument.Handler(_documents, new FakeCurrentUser(Stranger), s_limits);
 
         var result = await handler.HandleAsync(new UpdateFileDocument.Command(id, "New", null, null));
 
@@ -153,7 +153,7 @@ public sealed class StoredFileHandlerTests
         var id = Guid.NewGuid();
         _documents.FindAsync(id, Arg.Any<CancellationToken>()).Returns(Record(id, Owner));
         _documents.UpdateAsync(id, Arg.Any<StoredFileChanges>(), Arg.Any<CancellationToken>()).Returns(true);
-        var handler = new UpdateFileDocument.Handler(_documents, new FakeCurrentUser(Owner), Limits);
+        var handler = new UpdateFileDocument.Handler(_documents, new FakeCurrentUser(Owner), s_limits);
 
         var result = await handler.HandleAsync(new UpdateFileDocument.Command(id, "Resume 2026", "Updated", Upload([7, 7], "cv.docx", "application/msword")));
 
@@ -170,7 +170,7 @@ public sealed class StoredFileHandlerTests
         var id = Guid.NewGuid();
         _documents.FindAsync(id, Arg.Any<CancellationToken>()).Returns(Record(id, Owner));
         _documents.UpdateAsync(id, Arg.Any<StoredFileChanges>(), Arg.Any<CancellationToken>()).Returns(true);
-        var handler = new UpdateFileDocument.Handler(_documents, new FakeCurrentUser(Owner), Limits);
+        var handler = new UpdateFileDocument.Handler(_documents, new FakeCurrentUser(Owner), s_limits);
 
         await handler.HandleAsync(new UpdateFileDocument.Command(id, "Renamed", null, null));
 

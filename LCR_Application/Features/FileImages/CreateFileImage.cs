@@ -1,4 +1,4 @@
-using LCR_Application.Common.Files;
+﻿using LCR_Application.Common.Files;
 using LCR_Application.Common.Persistence;
 using LCR_Application.Common.Security;
 using LCR_Application.Features.Profiles;

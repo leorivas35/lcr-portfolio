@@ -1,6 +1,6 @@
-using LCR_Application.Common.Security;
+﻿using LCR_Application.Common.Security;
 
-namespace LCR_Tests;
+namespace LCR_UnitTests;
 
 /// <summary>An <see cref="ICurrentUser"/> set up by each test.</summary>
 internal sealed class FakeCurrentUser(string? userId, params string[] roles) : ICurrentUser

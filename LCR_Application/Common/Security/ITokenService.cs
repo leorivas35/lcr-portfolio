@@ -1,4 +1,4 @@
-namespace LCR_Application.Common.Security;
+﻿namespace LCR_Application.Common.Security;
 
 /// <summary>Issues access tokens (JWTs) for a signed-in user.</summary>
 public interface ITokenService

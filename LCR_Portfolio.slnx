@@ -1,7 +1,0 @@
-<Solution>
-  <Project Path="LCR_API/LCR_API.csproj" />
-  <Project Path="LCR_Application/LCR_Application.csproj" />
-  <Project Path="LCR_Domain/LCR_Domain.csproj" />
-  <Project Path="LCR_Infrastructure/LCR_Infrastructure.csproj" />
-  <Project Path="LCR_Tests/LCR_Tests.csproj" />
-</Solution>

@@ -1,4 +1,4 @@
-using LCR_Application.Common.Files;
+﻿using LCR_Application.Common.Files;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Extensions.Options;

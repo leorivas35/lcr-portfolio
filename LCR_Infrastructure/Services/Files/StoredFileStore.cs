@@ -1,4 +1,4 @@
-using System.Data;
+﻿using System.Data;
 using LCR_Application.Common.Files;
 using LCR_Domain.Common;
 using LCR_Domain.Entities;

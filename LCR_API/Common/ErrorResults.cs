@@ -1,4 +1,4 @@
-using LCR_Application.Common.Results;
+﻿using LCR_Application.Common.Results;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 

@@ -1,4 +1,4 @@
-using LCR_Application.Common.Results;
+﻿using LCR_Application.Common.Results;
 using LCR_Application.Features.Profiles.Queries;
 
 namespace LCR_Application.Features.Profiles;

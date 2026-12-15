@@ -1,4 +1,4 @@
-namespace LCR_Application.Common.Results;
+﻿namespace LCR_Application.Common.Results;
 
 /// <summary>The kind of failure a handler reports. The API maps each one to an HTTP status.</summary>
 public enum ErrorType
