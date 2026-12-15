@@ -1,9 +1,6 @@
-﻿using LCR_API.Common;
+﻿﻿using LCR_API.Common;
 using LCR_Application.Common.Results;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Infrastructure;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace LCR_UnitTests.Api;
 
@@ -11,18 +8,7 @@ public sealed class ErrorResultsTests
 {
     private sealed class TestController : ControllerBase;
 
-    private static TestController NewController()
-    {
-        var services = new ServiceCollection().AddLogging().AddProblemDetails();
-        services.AddControllers();
-        var provider = services.BuildServiceProvider();
-
-        return new TestController
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = provider } },
-            ProblemDetailsFactory = provider.GetRequiredService<ProblemDetailsFactory>(),
-        };
-    }
+    private static TestController NewController() => ControllerTestContext.Create<TestController>();
 
     [Theory]
     [InlineData(ErrorType.NotFound, 404)]

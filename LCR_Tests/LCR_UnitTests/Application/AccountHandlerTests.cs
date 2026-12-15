@@ -1,4 +1,4 @@
-﻿using LCR_Application.Common.Results;
+﻿﻿using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
 using LCR_Application.Features.Profiles;
 using LCR_Application.Features.Profiles.Commands;
@@ -8,6 +8,8 @@ namespace LCR_UnitTests.Application;
 
 public sealed class AccountHandlerTests
 {
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
     private const string Owner = "user-1";
 
     private readonly IProfileReadService _profiles = Substitute.For<IProfileReadService>();
@@ -27,7 +29,7 @@ public sealed class AccountHandlerTests
     {
         var handler = new GetProfileById.Handler(_profiles, new FakeCurrentUser(userId, roles));
 
-        var result = await handler.HandleAsync(new GetProfileById.Query(_profileId));
+        var result = await handler.HandleAsync(new GetProfileById.Query(_profileId), Ct);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Leo", result.Value.Name);
@@ -38,10 +40,10 @@ public sealed class AccountHandlerTests
     {
         var handler = new GetProfileById.Handler(_profiles, new FakeCurrentUser("user-2"));
 
-        var result = await handler.HandleAsync(new GetProfileById.Query(_profileId));
+        var result = await handler.HandleAsync(new GetProfileById.Query(_profileId), Ct);
 
         Assert.Equal(ErrorType.NotFound, result.Error.Type);
-        await _profiles.DidNotReceiveWithAnyArgs().GetByIdAsync(default);
+        await _profiles.DidNotReceiveWithAnyArgs().GetByIdAsync(default, Ct);
     }
 
     [Fact]
@@ -49,7 +51,7 @@ public sealed class AccountHandlerTests
     {
         var handler = new GetProfileById.Handler(_profiles, FakeCurrentUser.Anonymous);
 
-        var result = await handler.HandleAsync(new GetProfileById.Query(_profileId));
+        var result = await handler.HandleAsync(new GetProfileById.Query(_profileId), Ct);
 
         Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
     }
@@ -61,7 +63,7 @@ public sealed class AccountHandlerTests
         _profiles.GetOwnerAddressAsync(Owner, Arg.Any<CancellationToken>()).Returns(address);
         var handler = new GetProfileAddress.Handler(_profiles, new FakeCurrentUser(Owner));
 
-        var result = await handler.HandleAsync(new GetProfileAddress.Query(_profileId));
+        var result = await handler.HandleAsync(new GetProfileAddress.Query(_profileId), Ct);
 
         Assert.Equal(address, result.Value);
     }
@@ -71,7 +73,7 @@ public sealed class AccountHandlerTests
     {
         var handler = new GetProfileAddress.Handler(_profiles, new FakeCurrentUser(Owner));
 
-        var result = await handler.HandleAsync(new GetProfileAddress.Query(_profileId));
+        var result = await handler.HandleAsync(new GetProfileAddress.Query(_profileId), Ct);
 
         Assert.Equal(ErrorType.NotFound, result.Error.Type);
         Assert.Equal("Address.NotFound", result.Error.Code);
@@ -82,10 +84,10 @@ public sealed class AccountHandlerTests
     {
         var handler = new GetProfileAddress.Handler(_profiles, new FakeCurrentUser("user-2"));
 
-        var result = await handler.HandleAsync(new GetProfileAddress.Query(_profileId));
+        var result = await handler.HandleAsync(new GetProfileAddress.Query(_profileId), Ct);
 
         Assert.Equal("Profile.NotFound", result.Error.Code);
-        await _profiles.DidNotReceiveWithAnyArgs().GetOwnerAddressAsync(default!);
+        await _profiles.DidNotReceiveWithAnyArgs().GetOwnerAddressAsync(default!, Ct);
     }
 
     [Fact]
@@ -96,7 +98,7 @@ public sealed class AccountHandlerTests
         identity.CheckCredentialsAsync("leo@example.com", "wrong", Arg.Any<CancellationToken>())
             .Returns(Result.Failure<AuthenticatedUser>(SecurityErrors.InvalidCredentials));
 
-        var result = await new Login.Handler(identity, tokens).HandleAsync(new Login.Command(" leo@example.com ", "wrong"));
+        var result = await new Login.Handler(identity, tokens).HandleAsync(new Login.Command(" leo@example.com ", "wrong"), Ct);
 
         Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
         tokens.DidNotReceiveWithAnyArgs().CreateToken(default!);
@@ -112,7 +114,7 @@ public sealed class AccountHandlerTests
         identity.CheckCredentialsAsync("leo@example.com", "Passw0rd!", Arg.Any<CancellationToken>()).Returns(Result.Success(user));
         tokens.CreateToken(user).Returns(new AccessToken("jwt", expires));
 
-        var result = await new Login.Handler(identity, tokens).HandleAsync(new Login.Command("leo@example.com", "Passw0rd!"));
+        var result = await new Login.Handler(identity, tokens).HandleAsync(new Login.Command("leo@example.com", "Passw0rd!"), Ct);
 
         Assert.Equal(new[] { "jwt", "Bearer", Owner }, new[] { result.Value.AccessToken, result.Value.TokenType, result.Value.UserId });
         Assert.Equal(expires, result.Value.ExpiresAtUtc);
@@ -125,7 +127,7 @@ public sealed class AccountHandlerTests
         identity.RegisterAsync("leo@example.com", "Passw0rd!", "Leo", Arg.Any<CancellationToken>())
             .Returns(Result.Success(new RegisteredAccount(Owner, _profileId)));
 
-        var result = await new Register.Handler(identity).HandleAsync(new Register.Command(" leo@example.com", "Passw0rd!", " Leo "));
+        var result = await new Register.Handler(identity).HandleAsync(new Register.Command(" leo@example.com", "Passw0rd!", " Leo "), Ct);
 
         Assert.Equal(new Register.Response(Owner, _profileId, "leo@example.com"), result.Value);
     }
