@@ -57,6 +57,41 @@ public sealed class AccountHandlerTests
     }
 
     [Fact]
+    public async Task My_profile_is_found_by_the_signed_in_user()
+    {
+        _profiles.GetIdByOwnerAsync(Owner, Arg.Any<CancellationToken>()).Returns(_profileId);
+        var handler = new GetMyProfile.Handler(_profiles, new FakeCurrentUser(Owner));
+
+        var result = await handler.HandleAsync(new GetMyProfile.Query(), Ct);
+
+        Assert.True(result.IsSuccess);
+        Assert.Equal(_profileId, result.Value.Id);
+    }
+
+    [Fact]
+    public async Task My_profile_is_not_found_when_the_user_has_none()
+    {
+        _profiles.GetIdByOwnerAsync("user-2", Arg.Any<CancellationToken>()).Returns((Guid?)null);
+        var handler = new GetMyProfile.Handler(_profiles, new FakeCurrentUser("user-2"));
+
+        var result = await handler.HandleAsync(new GetMyProfile.Query(), Ct);
+
+        Assert.Equal(ErrorType.NotFound, result.Error.Type);
+        await _profiles.DidNotReceiveWithAnyArgs().GetByIdAsync(default, Ct);
+    }
+
+    [Fact]
+    public async Task My_profile_needs_a_signed_in_user()
+    {
+        var handler = new GetMyProfile.Handler(_profiles, FakeCurrentUser.Anonymous);
+
+        var result = await handler.HandleAsync(new GetMyProfile.Query(), Ct);
+
+        Assert.Equal(ErrorType.Unauthorized, result.Error.Type);
+        await _profiles.DidNotReceiveWithAnyArgs().GetIdByOwnerAsync(default!, Ct);
+    }
+
+    [Fact]
     public async Task Address_is_read_from_the_owners_account()
     {
         var address = new GetProfileAddress.AddressDto("1 Main St", "Miami", "FL", "33101", "USA");

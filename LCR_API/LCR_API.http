@@ -21,6 +21,10 @@ Content-Type: application/json
   "password": "Passw0rd!"
 }
 
+### Get my own profile
+GET {{host}}/api/account/profiles/me
+Authorization: Bearer {{token}}
+
 ### Get profile (use the profileId from Register)
 GET {{host}}/api/account/profiles/00000000-0000-0000-0000-000000000000
 Authorization: Bearer {{token}}

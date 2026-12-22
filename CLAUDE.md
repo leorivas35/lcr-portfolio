@@ -9,8 +9,8 @@ API on **.NET 10**, split into Clean Architecture layers, with EF Core, SQL Serv
 ASP.NET Core Identity and JWT sign-in. Users register, read their profile and
 address, and store files (resumes, music, images, ...).
 
-The planned front end is an **Angular** SPA (Single Page Application). No Angular
-code exists in the repo yet; `Docs/` holds the reference material that guides it.
+The front end, `LCR_Web/`, is an **Angular 22** SPA (Single Page Application). So far it covers
+register, sign-in and the user's own profile; `Docs/` holds the reference material that guides it.
 
 ## Repository layout
 
@@ -36,6 +36,11 @@ LCR_Infrastructure/         EF Core and external services
   SecurityManager/          Identity (AppUser, IdentityService) and JWT issuing
   Services/                 File store, profile reads, secrets, local disk storage
 LCR_Tests/                  LCR_UnitTests and LCR_IntegrationTests
+LCR_Web/                    Angular app (its own npm project, not in the .sln)
+  src/proxy.conf.json       Sends /api/** from the dev server to http://localhost:5048
+  src/app/core/             Auth service, guard, interceptors, API error mapping
+  src/app/shared/           Reusable components (text-field)
+  src/app/features/         Lazy pages: account/login, account/register, profile
 Docs/                       Reference notes (Angular, ASP_NET, Architectures-Design Patterns,
                             Development Patterns, RxJS, TypeScript)
 reports/  research_notes/   Research write-ups (not project code or specifications)
@@ -113,6 +118,7 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 | --- | --- |
 | `POST /api/account/register` | Anonymous, rate limited |
 | `POST /api/account/login` | Anonymous, rate limited |
+| `GET /api/account/profiles/me` | Signed in (own profile) |
 | `GET /api/account/profiles/{id}` | Owner or Admin |
 | `GET /api/account/profiles/{id}/address` | Owner or Admin |
 | `POST /api/archive` | Signed in (multipart upload) |
@@ -136,6 +142,22 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 - In Development only: OpenAPI at `/openapi/v1.json` and Swagger UI at `/swagger`.
 - Launch profiles: `http` → `http://localhost:5048`, `https` → `https://localhost:7245`.
 - `LCR_API.http` holds sample requests for the VS Code / Visual Studio HTTP client.
+
+## Front end (`LCR_Web/`)
+
+- Call the API with relative URLs (`/api/...`). The dev server proxies them, so CORS is not used.
+  Run the API with the `http` profile: the `https` profile redirects port 5048 to 7245, which
+  sends the browser around the proxy.
+- `Auth` keeps the JWT **in memory only**, so refreshing the page signs the user out. There is no
+  refresh token. Do not put the token in browser storage.
+- `authInterceptor` adds the token to `/api/` URLs only. `errorInterceptor` signs out on a 401 from
+  any API call except login.
+- Forms use Signal Forms. `toFormErrors` maps the API's ProblemDetails onto the form's fields.
+- `ACCOUNT_LIMITS` (`core/auth/auth.models.ts`) and the DTO interfaces copy the API by hand. Update
+  them when the API changes.
+- Dates read from the database are sent without a `Z`. Read them with `parseUtc`, not `new Date`.
+- Style: standalone components, signals, zoneless, `@Service`, Tailwind, Prettier. Specs sit next
+  to the code and use Vitest.
 
 ## Configuration
 
@@ -169,6 +191,16 @@ dotnet ef migrations add <Name> --project LCR_Infrastructure
 dotnet ef database update --project LCR_Infrastructure
 
 docker compose up sql                              # SQL Server only, port 1433
+```
+
+Front end, from `LCR_Web/`:
+
+```bash
+npm ci                                             # install packages
+npm start                                          # dev server on http://localhost:4200 (start the API too)
+npm test -- --watch=false                          # unit tests
+npm run build                                      # production build
+npx prettier --write src                           # format
 ```
 
 - The API does not apply migrations at startup; run `database update` yourself.
@@ -232,9 +264,7 @@ The `.editorconfig` sets C# style. The main rules:
 
 `Docs/Angular/spa-angular-erp.md` describes the target full-stack design. Not built yet:
 
-- **Front end:** Angular 22 with standalone components, signals, zoneless change
-  detection, strict TypeScript, NgRx SignalStore, Tailwind CSS, and lazy feature
-  routes with role guards.
+- **Front end:** NgRx SignalStore, role guards, and pages for files and addresses.
 - **Back end:** optimistic concurrency (row versions and HTTP 409 responses).
 - **Hosting:** nginx serves the SPA and proxies `/api/*` to the API on the same origin,
   so no CORS is needed in production.

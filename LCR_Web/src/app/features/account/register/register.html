@@ -1,0 +1,44 @@
+<section class="mx-auto max-w-sm">
+  <h1 class="text-2xl font-semibold">Create account</h1>
+
+  <form [formRoot]="registerForm" class="mt-6 space-y-4">
+    @for (error of registerForm().errors(); track $index) {
+      <p
+        role="alert"
+        class="rounded-md border border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800"
+      >
+        {{ error.message }}
+      </p>
+    }
+
+    <app-text-field inputId="name" label="Name" autocomplete="name" [field]="registerForm.name" />
+    <app-text-field
+      inputId="email"
+      label="Email"
+      type="email"
+      autocomplete="username"
+      [field]="registerForm.email"
+    />
+    <app-text-field
+      inputId="password"
+      label="Password"
+      type="password"
+      autocomplete="new-password"
+      hint="At least 8 characters, with upper and lower case letters, a digit and a symbol."
+      [field]="registerForm.password"
+    />
+
+    <button
+      type="submit"
+      [disabled]="registerForm().submitting()"
+      class="w-full rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:bg-slate-600"
+    >
+      {{ registerForm().submitting() ? 'Creating account…' : 'Create account' }}
+    </button>
+  </form>
+
+  <p class="mt-6 text-sm">
+    Already have an account?
+    <a routerLink="/login" class="font-medium text-blue-700 underline">Sign in</a>
+  </p>
+</section>

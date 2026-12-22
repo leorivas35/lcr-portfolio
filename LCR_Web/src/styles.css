@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+@layer base {
+  body {
+    @apply min-h-dvh bg-slate-50 text-slate-900;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-blue-700;
+  }
+
+  button {
+    @apply cursor-pointer disabled:cursor-default;
+  }
+}

@@ -71,6 +71,23 @@ public sealed class AccountController : ControllerBase
             : this.ToActionResult(result.Error);
     }
 
+    /// <summary>Reads the signed-in user's own profile.</summary>
+    /// <param name="handler">The GetMyProfile handler.</param>
+    /// <param name="cancellationToken">Cancelled when the client disconnects.</param>
+    /// <response code="200">The profile.</response>
+    /// <response code="404">You do not have a profile.</response>
+    [HttpGet("profiles/me")]
+    [ProducesResponseType(typeof(GetProfileSingle.ProfileDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult<GetProfileSingle.ProfileDto>> GetMyProfile(
+        [FromServices] IQueryHandler<GetMyProfile.Query, GetProfileSingle.ProfileDto> handler,
+        CancellationToken cancellationToken)
+    {
+        var result = await handler.HandleAsync(new GetMyProfile.Query(), cancellationToken);
+        return result.IsSuccess ? Ok(result.Value) : this.ToActionResult(result.Error);
+    }
+
     /// <summary>Reads a profile. Only its owner and admins can read it.</summary>
     /// <param name="id">The profile's id.</param>
     /// <param name="handler">The GetProfileById handler.</param>

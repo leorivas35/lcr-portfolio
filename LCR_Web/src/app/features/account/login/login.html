@@ -1,0 +1,48 @@
+<section class="mx-auto max-w-sm">
+  <h1 class="text-2xl font-semibold">Sign in</h1>
+
+  @if (registered()) {
+    <p role="status" class="mt-4 text-sm text-slate-700">
+      Your account is ready. Sign in to continue.
+    </p>
+  }
+
+  <form [formRoot]="loginForm" class="mt-6 space-y-4">
+    @for (error of loginForm().errors(); track $index) {
+      <p
+        role="alert"
+        class="rounded-md border border-red-700 bg-red-50 px-3 py-2 text-sm text-red-800"
+      >
+        {{ error.message }}
+      </p>
+    }
+
+    <app-text-field
+      inputId="email"
+      label="Email"
+      type="email"
+      autocomplete="username"
+      [field]="loginForm.email"
+    />
+    <app-text-field
+      inputId="password"
+      label="Password"
+      type="password"
+      autocomplete="current-password"
+      [field]="loginForm.password"
+    />
+
+    <button
+      type="submit"
+      [disabled]="loginForm().submitting()"
+      class="w-full rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800 disabled:bg-slate-600"
+    >
+      {{ loginForm().submitting() ? 'Signing in…' : 'Sign in' }}
+    </button>
+  </form>
+
+  <p class="mt-6 text-sm">
+    New here?
+    <a routerLink="/register" class="font-medium text-blue-700 underline">Create an account</a>
+  </p>
+</section>
