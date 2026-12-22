@@ -2,6 +2,7 @@
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using LCR_API.Features.Account;
 using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
 using LCR_Application.Features.Profiles;
@@ -69,16 +70,21 @@ public sealed class LoginEndpointTests : IAsyncDisposable
     }
 
     [Fact]
-    public async Task More_than_ten_attempts_a_minute_answer_429()
+    public async Task Attempts_over_the_limit_answer_429_without_checking_credentials()
     {
         var client = _factory.CreateClient();
-        HttpResponseMessage? last = null;
+        var request = new { email = "leo@example.com", password = "wrong" };
 
-        for (var i = 0; i < 11; i++)
+        for (var i = 0; i < AccountController.AuthRateLimitPermits; i++)
         {
-            last = await client.PostAsJsonAsync("/api/account/login", new { email = "leo@example.com", password = "wrong" }, Ct);
+            var allowed = await client.PostAsJsonAsync("/api/account/login", request, Ct);
+            Assert.Equal(HttpStatusCode.Unauthorized, allowed.StatusCode);
         }
 
-        Assert.Equal(HttpStatusCode.TooManyRequests, last!.StatusCode);
+        var rejected = await client.PostAsJsonAsync("/api/account/login", request, Ct);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        await _identity.ReceivedWithAnyArgs(AccountController.AuthRateLimitPermits)
+            .CheckCredentialsAsync(default!, default!, Ct);
     }
 }

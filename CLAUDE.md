@@ -12,9 +12,6 @@ address, and store files (resumes, music, images, ...).
 The planned front end is an **Angular** SPA (Single Page Application). No Angular
 code exists in the repo yet; `Docs/` holds the reference material that guides it.
 
-`WeatherForecastController` and `WeatherForecast.cs` in `LCR_API` are leftover
-template code. Do not build on them.
-
 ## Repository layout
 
 ```
@@ -39,7 +36,12 @@ LCR_Infrastructure/         EF Core and external services
   SecurityManager/          Identity (AppUser, IdentityService) and JWT issuing
   Services/                 File store, profile reads, secrets, local disk storage
 LCR_Tests/                  LCR_UnitTests and LCR_IntegrationTests
-Docs/                       Reference notes (Angular, ASP_NET, Development Patterns, RxJS, TypeScript)
+Docs/                       Reference notes (Angular, ASP_NET, Architectures-Design Patterns,
+                            Development Patterns, RxJS, TypeScript)
+reports/  research_notes/   Research write-ups (not project code or specifications)
+.claude/agents/             Subagent: code-improver (read-only reviewer)
+LCR_API/.claude/agents/     Subagent: net-clean-code-writer (writes, builds and tests C#)
+.vscode/                    launch, tasks, settings; mcp.json registers the angular-cli MCP server
 Dockerfile, docker-compose.yaml, compose.debug.yaml
 dotnet-tools.json           Local tool: dotnet-ef
 global.json                 Selects the Microsoft.Testing.Platform test runner
@@ -118,6 +120,11 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 | `PUT /api/archive/{id}` | Owner only (multipart) |
 
 - A fallback policy requires a token on every endpoint without `[AllowAnonymous]`.
+- Register and login share the `auth` rate-limit policy: a fixed window of
+  `AccountController.AuthRateLimitPermits` (10) requests a minute per client IP, then 429.
+  The policy name and permit count are constants on `AccountController`
+  (`AuthRateLimitPolicy`, `AuthRateLimitPermits`), and `ApiServiceCollectionExtensions` and the
+  tests reuse them. Change the limit there, not as a literal.
 - Another user's profile or file answers **404, not 403**, so ids cannot be probed.
   The rules live in `ProfileAccess` and `StoredFileAccess`. Files are deliberately
   owner-only, even for admins.
@@ -188,6 +195,9 @@ docker compose up sql                              # SQL Server only, port 1433
 - Integration tests use `ApiFactory` (`WebApplicationFactory<Program>`): real routing, JWT,
   handlers and access checks, with only the data boundary faked. Create one per test, call
   `Fake<T>()` before the first request, and use `CreateClientAs(userId, roles)` to sign in.
+- Rate-limit tests (`LoginEndpointTests`, `RegisterEndpointTests`) send
+  `AuthRateLimitPermits` allowed requests, then expect 429. They also check that the rejected
+  request never reached `IIdentityService`.
 - No test runs against a real database yet, so EF Core queries, mappings and migrations are
   not covered. Tests that need real SQL Server should follow
   `Docs/ASP_NET/Test Framework for Unit and Integration Testing_XUnit was choose.md`

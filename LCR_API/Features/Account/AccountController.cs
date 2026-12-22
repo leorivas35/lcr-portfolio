@@ -18,6 +18,9 @@ public sealed class AccountController : ControllerBase
     /// <summary>Rate-limit policy for the anonymous endpoints (see Program.cs).</summary>
     public const string AuthRateLimitPolicy = "auth";
 
+    /// <summary>Requests a client IP may make per window under <see cref="AuthRateLimitPolicy"/>.</summary>
+    public const int AuthRateLimitPermits = 10;
+
     private const string GetProfileRouteName = "Account_GetProfileById";
 
     /// <summary>Signs in with email and password and returns a JWT access token.</summary>

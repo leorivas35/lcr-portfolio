@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using LCR_API.Features.Account;
 using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
 
@@ -65,5 +66,25 @@ public sealed class RegisterEndpointTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Contains(field, await response.Content.ReadAsStringAsync(Ct));
         await _identity.DidNotReceiveWithAnyArgs().RegisterAsync(default!, default!, default!, Ct);
+    }
+
+    [Fact]
+    public async Task Attempts_over_the_limit_answer_429_without_reaching_the_handler()
+    {
+        var client = _factory.CreateClient();
+        // Same values as the constructor's stub, so every permitted attempt answers 201.
+        var request = new { email = "leo@example.com", password = "Passw0rd!", name = "Leo" };
+
+        for (var i = 0; i < AccountController.AuthRateLimitPermits; i++)
+        {
+            var allowed = await client.PostAsJsonAsync("/api/account/register", request, Ct);
+            Assert.Equal(HttpStatusCode.Created, allowed.StatusCode);
+        }
+
+        var rejected = await client.PostAsJsonAsync("/api/account/register", request, Ct);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+        await _identity.ReceivedWithAnyArgs(AccountController.AuthRateLimitPermits)
+            .RegisterAsync(default!, default!, default!, Ct);
     }
 }

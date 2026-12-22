@@ -83,14 +83,14 @@ public static class ApiServiceCollectionExtensions
                 .RequireAuthenticatedUser()
                 .Build());
 
-        // Slows down password guessing on login and register: 10 requests a minute per client IP.
+        // Slows down password guessing on login and register: AuthRateLimitPermits requests a minute per client IP.
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(AccountController.AuthRateLimitPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+                    _ => new FixedWindowRateLimiterOptions { PermitLimit = AccountController.AuthRateLimitPermits, Window = TimeSpan.FromMinutes(1) }));
         });
 
         return services;
