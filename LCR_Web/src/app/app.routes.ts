@@ -3,7 +3,17 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth-guard';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'profile' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Leo Rivas | Software Engineer',
+    loadComponent: () => import('./features/home/home').then((m) => m.Home),
+  },
+  {
+    path: 'about',
+    title: 'About me | LCR Portfolio',
+    loadComponent: () => import('./features/about/about').then((m) => m.About),
+  },
   {
     path: 'login',
     title: 'Sign in | LCR Portfolio',
@@ -20,5 +30,5 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
   },
-  { path: '**', redirectTo: 'profile' },
+  { path: '**', redirectTo: '' },
 ];

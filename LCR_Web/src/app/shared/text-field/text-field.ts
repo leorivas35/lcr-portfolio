@@ -6,7 +6,7 @@ import { FieldTree, FormField } from '@angular/forms/signals';
   selector: 'app-text-field',
   imports: [FormField],
   template: `
-    <label [attr.for]="inputId()" class="block text-sm font-medium">{{ label() }}</label>
+    <label [attr.for]="inputId()" class="block font-medium">{{ label() }}</label>
     <input
       [id]="inputId()"
       [type]="type()"
@@ -14,12 +14,12 @@ import { FieldTree, FormField } from '@angular/forms/signals';
       [formField]="field()"
       [attr.aria-invalid]="error() ? true : null"
       [attr.aria-describedby]="describedBy()"
-      class="mt-1 w-full rounded-md border border-slate-500 bg-white px-3 py-2 aria-invalid:border-red-700"
+      class="mt-2 w-full rounded-xl border border-white/60 bg-white/10 px-4 py-3 aria-invalid:border-danger"
     />
     @if (hint()) {
-      <p [id]="inputId() + '-hint'" class="mt-1 text-sm text-slate-600">{{ hint() }}</p>
+      <p [id]="inputId() + '-hint'" class="mt-2 text-neutral-300">{{ hint() }}</p>
     }
-    <p [id]="inputId() + '-error'" aria-live="polite" class="mt-1 text-sm text-red-700">
+    <p [id]="inputId() + '-error'" aria-live="polite" class="mt-2 text-danger">
       {{ error() }}
     </p>
   `,

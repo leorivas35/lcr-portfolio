@@ -1,15 +1,57 @@
 @import 'tailwindcss';
 
+/*
+ * Tokens from the Figma file "LCR Portfolio - Profile card".
+ * The rules behind them are in .claude/skills/web-design-rules.
+ */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand: #f97316;
+  --color-brand-light: #fdba74;
+  --color-brand-dark: #c2410c;
+  --color-ink: #0c0a09;
+  --color-danger: #fecaca;
+
+  /* Headlines: 52 to 88 px and 32 to 44 px, growing with the screen. */
+  --text-display: clamp(3.25rem, 1.875rem + 5.6vw, 5.5rem);
+  --text-display--line-height: 1.2;
+  --text-display--letter-spacing: -0.03em;
+  --text-title: clamp(2rem, 1.55rem + 1.85vw, 2.75rem);
+  --text-title--line-height: 1.2;
+  --text-title--letter-spacing: -0.02em;
+
+  /* Body text: 16 px (base), 18 px (lg) and 22 px (lead). */
+  --text-lg--line-height: 1.5;
+  --text-lead: 1.375rem;
+  --text-lead--line-height: 1.5;
+}
+
 @layer base {
   body {
-    @apply min-h-dvh bg-slate-50 text-slate-900;
+    @apply bg-brand-dark text-base text-ink;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-blue-700;
+    @apply outline-2 outline-offset-4 outline-current;
   }
 
   button {
     @apply cursor-pointer disabled:cursor-default;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-[1.75rem] bg-black/75 px-6 py-10 text-white lg:rounded-[2.5rem] lg:px-18 lg:py-16;
+  }
+
+  /* Near-black on orange, because white on this orange is too hard to read. */
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-3 rounded-full bg-brand px-8 py-4 text-lg font-semibold text-ink outline-white hover:bg-brand-light disabled:bg-neutral-400;
+  }
+
+  .link {
+    @apply font-medium text-brand-light underline underline-offset-4 hover:text-white;
   }
 }

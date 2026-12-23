@@ -1,0 +1,30 @@
+<section
+  class="card flex w-full max-w-lg flex-col items-center gap-8 lg:w-auto lg:max-w-none lg:gap-12"
+>
+  <h2 class="text-center text-title font-semibold">Software Engineer</h2>
+
+  <div class="flex flex-col items-center gap-6 lg:flex-row lg:gap-12">
+    <!-- No picture yet: replace the file, then describe the photo in alt. -->
+    <img
+      ngSrc="/images/profile-placeholder.svg"
+      width="200"
+      height="200"
+      priority
+      alt=""
+      class="size-36 rounded-full object-cover lg:size-50"
+    />
+
+    <div class="flex flex-col items-center gap-2 lg:items-start">
+      <h1 class="text-center text-display font-bold">Leo Rivas</h1>
+      <span class="flex items-center gap-2 text-lead">
+        <app-icon name="map-pin" class="size-6 text-brand-light" />
+        Houston, Texas
+      </span>
+    </div>
+  </div>
+
+  <a routerLink="/about" class="btn-primary">
+    About me
+    <app-icon name="arrow-right" class="size-5" />
+  </a>
+</section>

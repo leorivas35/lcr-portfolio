@@ -10,7 +10,7 @@ ASP.NET Core Identity and JWT sign-in. Users register, read their profile and
 address, and store files (resumes, music, images, ...).
 
 The front end, `LCR_Web/`, is an **Angular 22** SPA (Single Page Application). So far it covers
-register, sign-in and the user's own profile; `Docs/` holds the reference material that guides it.
+a public home card, an about page, register, sign-in and the user's own profile; `Docs/` holds the reference material that guides it.
 
 ## Repository layout
 
@@ -39,13 +39,15 @@ LCR_Tests/                  LCR_UnitTests and LCR_IntegrationTests
 LCR_Web/                    Angular app (its own npm project, not in the .sln)
   src/proxy.conf.json       Sends /api/** from the dev server to http://localhost:5048
   src/app/core/             Auth service, guard, interceptors, API error mapping
-  src/app/shared/           Reusable components (text-field)
-  src/app/features/         Lazy pages: account/login, account/register, profile
+  src/app/shared/           Reusable components (text-field, icon)
+  src/app/features/         Lazy pages: home, about, account/login, account/register, profile
 Docs/                       Reference notes (Angular, ASP_NET, Architectures-Design Patterns,
                             Development Patterns, RxJS, TypeScript)
 reports/  research_notes/   Research write-ups (not project code or specifications)
-.claude/agents/             Subagent: code-improver (read-only reviewer)
-LCR_API/.claude/agents/     Subagent: net-clean-code-writer (writes, builds and tests C#)
+.claude/agents/             Subagents: code-improver (read-only reviewer),
+                            net-clean-code-writer (writes, builds and tests C#),
+                            angular-writer (writes, builds and tests Angular)
+.claude/skills/             Skill: web-design-rules (how the front end must look)
 .vscode/                    launch, tasks, settings; mcp.json registers the angular-cli MCP server
 Dockerfile, docker-compose.yaml, compose.debug.yaml
 dotnet-tools.json           Local tool: dotnet-ef
@@ -156,7 +158,12 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 - `ACCOUNT_LIMITS` (`core/auth/auth.models.ts`) and the DTO interfaces copy the API by hand. Update
   them when the API changes.
 - Dates read from the database are sent without a `Z`. Read them with `parseUtc`, not `new Date`.
-- Style: standalone components, signals, zoneless, `@Service`, Tailwind, Prettier. Specs sit next
+- Follow the `web-design-rules` skill for anything visual. The design is in Figma:
+  <https://www.figma.com/design/6m3JwpchulWVmasli7hrDD>. Its colors and type sizes are Tailwind
+  theme tokens in `src/styles.css`, next to the shared `card`, `btn-primary` and `link` classes.
+- `/` and `/about` are public with fixed text; `/profile` needs sign-in and shows API data.
+- Icons: add the Heroicons path to `shared/icon/icon.ts`. Do not install an icon package.
+- Code style: standalone components, signals, zoneless, `@Service`, Tailwind, Prettier. Specs sit next
   to the code and use Vitest.
 
 ## Configuration
