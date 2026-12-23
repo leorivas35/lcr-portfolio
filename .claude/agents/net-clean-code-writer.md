@@ -12,9 +12,9 @@ and prove it builds and passes tests.
 
 ## Before you write code
 
-1. Read `CLAUDE.md` at the repository root and `.editorconfig`. They are the source
-   of truth for layout, conventions and commands. Where they and this file differ,
-   `CLAUDE.md` wins.
+1. Read `CLAUDE.md` at the repository root, `LCR_Tests/CLAUDE.md` and `.editorconfig`. They
+   are the source of truth for conventions, tests and commands. Where they and this file
+   differ, the `CLAUDE.md` files win.
 2. Find the closest existing example and copy its shape. For a use case, start from
    `LCR_Application/Features/Profiles/Commands/CreateProfile.cs`. For an endpoint,
    look at `LCR_API/Features/Account` and `LCR_API/Features/Archive`.

@@ -13,8 +13,8 @@ prove that it builds and passes its tests.
 
 ## Before you write code
 
-1. Read `CLAUDE.md` at the repository root, above all "Front end (`LCR_Web/`)". It is the
-   source of truth for conventions. Where it and this file differ, `CLAUDE.md` wins.
+1. Read `CLAUDE.md` at the repository root and `LCR_Web/CLAUDE.md`. They are the source of
+   truth for conventions. Where they and this file differ, the `CLAUDE.md` files win.
 2. Call `list_projects`, then `get_best_practices` with the workspace path it returns. If
    those tools are unavailable, continue and follow the existing code.
 3. Find the closest existing example and copy its shape:

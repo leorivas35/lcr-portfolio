@@ -12,47 +12,19 @@ address, and store files (resumes, music, images, ...).
 The front end, `LCR_Web/`, is an **Angular 22** SPA (Single Page Application). So far it covers
 a public home card, an about page, register, sign-in and the user's own profile; `Docs/` holds the reference material that guides it.
 
-## Repository layout
+`LCR_Web/` is its own npm project, not part of the `.sln`. `reports/` and `research_notes/` are
+research write-ups, not project code or specifications.
 
-```
-LCRPortfolio.sln            All four layers and both test projects
-LCR_API/                    Composition root and HTTP endpoints
-  Program.cs                Service registration and middleware order
-  Common/                   API registrations, CORS settings, error mapping, upload limit
-  Features/Account/         AccountController and its request models
-  Features/Archive/         ArchiveController and its request models
-  OpenApi/  Security/       Bearer scheme for OpenAPI; CurrentUser (claims -> ICurrentUser)
-LCR_Application/            Use cases
-  Common/                   Messaging, Behaviors, Results, Persistence, Security, Files, Storage
-  Features/                 Profiles, FileDocuments, FileImages (one file per use case)
-LCR_Domain/                 Entities and value objects, no framework dependencies
-  Common/                   BaseEntity, StoredFileEntity
-  Entities/  ValueObjects/  Profile, AddressHistory, FileDocument, FileImage; Address
-LCR_Infrastructure/         EF Core and external services
-  Config/                   Entity type configurations
-  Configuration/            Azure Key Vault and App Configuration sources
-  Data/                     ApplicationContext, repositories, unit of work, interceptor
-  Migrations/               EF Core migrations
-  SecurityManager/          Identity (AppUser, IdentityService) and JWT issuing
-  Services/                 File store, profile reads, secrets, local disk storage
-LCR_Tests/                  LCR_UnitTests and LCR_IntegrationTests
-LCR_Web/                    Angular app (its own npm project, not in the .sln)
-  src/proxy.conf.json       Sends /api/** from the dev server to http://localhost:5048
-  src/app/core/             Auth service, guard, interceptors, API error mapping
-  src/app/shared/           Reusable components (text-field, icon)
-  src/app/features/         Lazy pages: home, about, account/login, account/register, profile
-Docs/                       Reference notes (Angular, ASP_NET, Architectures-Design Patterns,
-                            Development Patterns, RxJS, TypeScript)
-reports/  research_notes/   Research write-ups (not project code or specifications)
-.claude/agents/             Subagents: code-improver (read-only reviewer),
-                            net-clean-code-writer (writes, builds and tests C#),
-                            angular-writer (writes, builds and tests Angular)
-.claude/skills/             Skill: web-design-rules (how the front end must look)
-.vscode/                    launch, tasks, settings; mcp.json registers the angular-cli MCP server
-Dockerfile, docker-compose.yaml, compose.debug.yaml
-dotnet-tools.json           Local tool: dotnet-ef
-global.json                 Selects the Microsoft.Testing.Platform test runner
-```
+Area guides, loaded when you work in that folder. Read them before planning work there:
+
+- `LCR_Web/CLAUDE.md`: front-end rules and commands.
+- `LCR_Tests/CLAUDE.md`: test setup, helpers and conventions.
+
+Rules that always apply:
+
+- Do not put the JWT in browser storage. The front end keeps it in memory only.
+- Do not use the EF Core in-memory provider in tests.
+- Every new endpoint needs both a unit suite and an integration suite.
 
 ## Architecture
 
@@ -116,17 +88,6 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 
 ### API
 
-| Endpoint | Access |
-| --- | --- |
-| `POST /api/account/register` | Anonymous, rate limited |
-| `POST /api/account/login` | Anonymous, rate limited |
-| `GET /api/account/profiles/me` | Signed in (own profile) |
-| `GET /api/account/profiles/{id}` | Owner or Admin |
-| `GET /api/account/profiles/{id}/address` | Owner or Admin |
-| `POST /api/archive` | Signed in (multipart upload) |
-| `GET /api/archive/{id}` | Owner only (download) |
-| `PUT /api/archive/{id}` | Owner only (multipart) |
-
 - A fallback policy requires a token on every endpoint without `[AllowAnonymous]`.
 - Register and login share the `auth` rate-limit policy: a fixed window of
   `AccountController.AuthRateLimitPermits` (10) requests a minute per client IP, then 429.
@@ -144,27 +105,6 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 - In Development only: OpenAPI at `/openapi/v1.json` and Swagger UI at `/swagger`.
 - Launch profiles: `http` → `http://localhost:5048`, `https` → `https://localhost:7245`.
 - `LCR_API.http` holds sample requests for the VS Code / Visual Studio HTTP client.
-
-## Front end (`LCR_Web/`)
-
-- Call the API with relative URLs (`/api/...`). The dev server proxies them, so CORS is not used.
-  Run the API with the `http` profile: the `https` profile redirects port 5048 to 7245, which
-  sends the browser around the proxy.
-- `Auth` keeps the JWT **in memory only**, so refreshing the page signs the user out. There is no
-  refresh token. Do not put the token in browser storage.
-- `authInterceptor` adds the token to `/api/` URLs only. `errorInterceptor` signs out on a 401 from
-  any API call except login.
-- Forms use Signal Forms. `toFormErrors` maps the API's ProblemDetails onto the form's fields.
-- `ACCOUNT_LIMITS` (`core/auth/auth.models.ts`) and the DTO interfaces copy the API by hand. Update
-  them when the API changes.
-- Dates read from the database are sent without a `Z`. Read them with `parseUtc`, not `new Date`.
-- Follow the `web-design-rules` skill for anything visual. The design is in Figma:
-  <https://www.figma.com/design/6m3JwpchulWVmasli7hrDD>. Its colors and type sizes are Tailwind
-  theme tokens in `src/styles.css`, next to the shared `card`, `btn-primary` and `link` classes.
-- `/` and `/about` are public with fixed text; `/profile` needs sign-in and shows API data.
-- Icons: add the Heroicons path to `shared/icon/icon.ts`. Do not install an icon package.
-- Code style: standalone components, signals, zoneless, `@Service`, Tailwind, Prettier. Specs sit next
-  to the code and use Vitest.
 
 ## Configuration
 
@@ -200,16 +140,6 @@ dotnet ef database update --project LCR_Infrastructure
 docker compose up sql                              # SQL Server only, port 1433
 ```
 
-Front end, from `LCR_Web/`:
-
-```bash
-npm ci                                             # install packages
-npm start                                          # dev server on http://localhost:4200 (start the API too)
-npm test -- --watch=false                          # unit tests
-npm run build                                      # production build
-npx prettier --write src                           # format
-```
-
 - The API does not apply migrations at startup; run `database update` yourself.
 - `dotnet ef` uses `ApplicationContextFactory`: LocalDB by default, or the server in the
   `LCR_CONNECTION_STRING` environment variable.
@@ -217,31 +147,6 @@ npx prettier --write src                           # format
   `--solution` and passes test filters after `--`.
 - Compose also defines `lcrapi` (port 5003) and `redis`. `lcrapi` sets no `Jwt__SigningKey`,
   so it fails at startup until you supply one. No code uses Redis yet.
-
-## Testing
-
-- The test projects use **xUnit v3** (`xunit.v3`) on **Microsoft.Testing.Platform**, with
-  NSubstitute for fakes and `Microsoft.Testing.Extensions.CodeCoverage`. `Xunit` and
-  `NSubstitute` are global usings. Pass `TestContext.Current.CancellationToken` to async calls.
-- Every Account and Archive endpoint has a unit suite
-  (`LCR_UnitTests/Api/<Controller>/<Endpoint>Tests.cs`, controller with fake handlers) and an
-  integration suite (`LCR_IntegrationTests/Api/<Controller>/<Endpoint>EndpointTests.cs`).
-  Add both for a new endpoint.
-- Handler, validator and service tests go in `LCR_UnitTests/Application` and
-  `LCR_UnitTests/Infrastructure`. `InternalsVisibleTo` gives `LCR_UnitTests` access to
-  internal handlers, validators and services.
-- Unit test helpers: `ControllerTestContext` and `FakeCurrentUser`.
-- Integration tests use `ApiFactory` (`WebApplicationFactory<Program>`): real routing, JWT,
-  handlers and access checks, with only the data boundary faked. Create one per test, call
-  `Fake<T>()` before the first request, and use `CreateClientAs(userId, roles)` to sign in.
-- Rate-limit tests (`LoginEndpointTests`, `RegisterEndpointTests`) send
-  `AuthRateLimitPermits` allowed requests, then expect 429. They also check that the rejected
-  request never reached `IIdentityService`.
-- No test runs against a real database yet, so EF Core queries, mappings and migrations are
-  not covered. Tests that need real SQL Server should follow
-  `Docs/ASP_NET/Test Framework for Unit and Integration Testing_XUnit was choose.md`
-  (Testcontainers.MsSql + Respawn). **Do not use the EF Core in-memory provider.**
-- Unit tests must not need Docker. Integration tests may use real SQL Server via containers.
 
 ## Conventions
 
