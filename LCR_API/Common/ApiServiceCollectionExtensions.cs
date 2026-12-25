@@ -5,6 +5,7 @@ using LCR_API.OpenApi;
 using LCR_API.Security;
 using LCR_Application.Common.Files;
 using LCR_Application.Common.Security;
+using LCR_Application.Features.Profiles.Rules;
 using LCR_Infrastructure.SecurityManager.Jwt;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Cors.Infrastructure;
@@ -32,6 +33,11 @@ public static class ApiServiceCollectionExtensions
         services.AddOptions<FileUploadOptions>()
             .BindConfiguration(FileUploadOptions.SectionName)
             .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        // Options pattern: business rules from the "ProfileRules" section, compiled at start-up.
+        services.AddOptions<ProfileRulesOptions>()
+            .BindConfiguration(ProfileRulesOptions.SectionName)
             .ValidateOnStart();
 
         // The request body limit for the upload endpoints is raised by [FileUploadLimit];

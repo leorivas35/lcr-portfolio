@@ -2,6 +2,7 @@
 using LCR_Application.Common.Messaging;
 using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
+using LCR_Application.Features.Profiles.Rules;
 
 namespace LCR_Application.Features.Profiles.Commands;
 
@@ -18,7 +19,7 @@ public static class Register
 
     internal sealed class Validator : AbstractValidator<Command>
     {
-        public Validator()
+        public Validator(ProfileRules rules)
         {
             RuleFor(c => c.Email)
                 .NotEmpty()
@@ -34,6 +35,8 @@ public static class Register
             RuleFor(c => c.Name)
                 .NotEmpty()
                 .MaximumLength(CreateProfile.NameMaxLength);
+
+            this.AddProfileRules(rules, c => new ProfileRuleInput(c.Name));
         }
     }
 

@@ -2,7 +2,9 @@ using System.Reflection;
 using FluentValidation;
 using LCR_Application.Common.Behaviors;
 using LCR_Application.Common.Messaging;
+using LCR_Application.Features.Profiles.Rules;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace LCR_Application;
 
@@ -19,6 +21,10 @@ public static class DependencyInjection
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services.AddValidatorsFromAssembly(ApplicationAssembly, ServiceLifetime.Scoped, includeInternalTypes: true);
+
+        // The host binds ProfileRulesOptions to configuration, as it does for the upload limits.
+        services.AddSingleton<ProfileRules>();
+        services.AddSingleton<IValidateOptions<ProfileRulesOptions>, ProfileRulesOptionsValidator>();
 
         var handlerTypes = ApplicationAssembly
             .GetTypes()

@@ -2,6 +2,7 @@ using FluentValidation;
 using LCR_Application.Common.Messaging;
 using LCR_Application.Common.Persistence;
 using LCR_Application.Common.Results;
+using LCR_Application.Features.Profiles.Rules;
 using LCR_Domain.Entities;
 
 namespace LCR_Application.Features.Profiles.Commands;
@@ -17,7 +18,7 @@ public static class CreateProfile
 
     internal sealed class Validator : AbstractValidator<Command>
     {
-        public Validator()
+        public Validator(ProfileRules rules)
         {
             RuleFor(c => c.Name)
                 .NotEmpty()
@@ -25,6 +26,8 @@ public static class CreateProfile
 
             RuleFor(c => c.Description)
                 .MaximumLength(DescriptionMaxLength);
+
+            this.AddProfileRules(rules, c => new ProfileRuleInput(c.Name, c.Description));
         }
     }
 
