@@ -42,16 +42,22 @@ public sealed class ValidatorTests
     [InlineData("not-an-email", "Passw0rd!", "Leo", "Email")]
     [InlineData("leo@example.com", "short", "Leo", "Password")]
     [InlineData("leo@example.com", "Passw0rd!", "", "Name")]
-    public void Register_rejects_bad_fields(string email, string password, string name, string property)
+    public async Task Register_rejects_bad_fields(string email, string password, string name, string property)
     {
-        var result = new Register.Validator().Validate(new Register.Command(email, password, name));
+        var result = await new Register.Validator(TestProfileRules.Create()).ValidateAsync(
+            new Register.Command(email, password, name),
+            TestContext.Current.CancellationToken);
 
         Assert.Contains(result.Errors, e => e.PropertyName == property);
     }
 
     [Fact]
-    public void Register_accepts_valid_fields()
+    public async Task Register_accepts_valid_fields()
     {
-        Assert.True(new Register.Validator().Validate(new Register.Command("leo@example.com", "Passw0rd!", "Leo")).IsValid);
+        var result = await new Register.Validator(TestProfileRules.Create()).ValidateAsync(
+            new Register.Command("leo@example.com", "Passw0rd!", "Leo"),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(result.IsValid);
     }
 }

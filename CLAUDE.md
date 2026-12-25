@@ -60,6 +60,19 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 - Writes use `IRepository<T>` plus `IUnitOfWork.SaveChangesAsync`. Profile reads use
   `IProfileReadService`, which projects no-tracking queries straight to DTOs.
 
+### Profile rules (RulesEngine prototype)
+
+- Business rules for a profile's name and description live in the `ProfileRules` section of
+  `LCR_API/appsettings.json` and run on Microsoft RulesEngine. The code is in
+  `LCR_Application/Features/Profiles/Rules/`.
+- `AddProfileRules` adds them to a command's FluentValidation validator (`Register`,
+  `CreateProfile`, `UpdateProfile`). Such a validator must be run with `ValidateAsync`.
+- Keep structural checks (required, length, format) in the validator. Use a configured rule
+  only for policy that should change without a rebuild.
+- Rules compile at start-up; a broken expression stops the API. Changes need a restart.
+- Expressions can only call registered types (the input and the library's safe defaults). Never
+  register a type that reaches files, the network or processes.
+
 ### Domain model
 
 - `BaseEntity` (abstract) gives every entity:
