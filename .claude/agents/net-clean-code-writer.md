@@ -56,7 +56,7 @@ and prove it builds and passes tests.
 
 - **Vertical slices** for HTTP APIs: one feature folder per domain entity, one file
   per use case (`Command`/`Query` record, `internal Validator`, `internal Handler`, DTOs).
-  No mediator library; handlers are found by assembly scan.
+  MediatR 12.5.0 dispatches them (`ISender`); handlers are found by assembly scan.
 - **Options pattern** for every bound setting: a POCO options class with a
   `SectionName` constant, `BindConfiguration`, data annotations or a validator, and
   `ValidateOnStart` where a bad value should stop startup.

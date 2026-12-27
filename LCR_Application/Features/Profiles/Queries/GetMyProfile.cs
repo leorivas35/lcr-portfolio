@@ -12,7 +12,7 @@ public static class GetMyProfile
     internal sealed class Handler(IProfileReadService profiles, ICurrentUser currentUser)
         : IQueryHandler<Query, GetProfileSingle.ProfileDto>
     {
-        public async Task<Result<GetProfileSingle.ProfileDto>> HandleAsync(Query query, CancellationToken cancellationToken = default)
+        public async Task<Result<GetProfileSingle.ProfileDto>> Handle(Query query, CancellationToken cancellationToken)
         {
             if (currentUser.UserId is not { } userId)
             {

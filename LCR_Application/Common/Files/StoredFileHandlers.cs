@@ -102,7 +102,7 @@ internal abstract class CreateStoredFileHandler<TCommand, TEntity>(
     /// <summary>Creates the entity. A factory method, because <c>required</c> members rule out a <c>new()</c> constraint.</summary>
     protected abstract TEntity NewEntity(string name, string description);
 
-    public async Task<Result<StoredFileDto>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<StoredFileDto>> Handle(TCommand command, CancellationToken cancellationToken)
     {
         if (currentUser.UserId is not { } userId)
         {
@@ -144,7 +144,7 @@ internal abstract class UpdateStoredFileHandler<TCommand, TEntity>(
     where TCommand : IUpdateStoredFile
     where TEntity : StoredFileEntity
 {
-    public async Task<Result<StoredFileDto>> HandleAsync(TCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<StoredFileDto>> Handle(TCommand command, CancellationToken cancellationToken)
     {
         if (!currentUser.IsAuthenticated)
         {
@@ -192,7 +192,7 @@ internal abstract class GetStoredFileContentHandler<TQuery, TEntity>(
     where TQuery : IGetStoredFileContent
     where TEntity : StoredFileEntity
 {
-    public async Task<Result<FileDownload>> HandleAsync(TQuery query, CancellationToken cancellationToken = default)
+    public async Task<Result<FileDownload>> Handle(TQuery query, CancellationToken cancellationToken)
     {
         if (!currentUser.IsAuthenticated)
         {

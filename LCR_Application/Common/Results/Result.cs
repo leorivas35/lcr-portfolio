@@ -4,7 +4,7 @@ namespace LCR_Application.Common.Results;
 /// The outcome of a use case that returns no value. Expected failures (validation,
 /// not found, conflict) travel here instead of being thrown as exceptions.
 /// </summary>
-public class Result
+public class Result : IFailureFactory<Result>
 {
     protected Result(bool isSuccess, Error error)
     {
@@ -40,7 +40,7 @@ public class Result
 }
 
 /// <summary>The outcome of a use case that returns a <typeparamref name="TValue"/> on success.</summary>
-public sealed class Result<TValue> : Result
+public sealed class Result<TValue> : Result, IFailureFactory<Result<TValue>>
 {
     private readonly TValue? _value;
 

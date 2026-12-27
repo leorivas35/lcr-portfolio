@@ -11,7 +11,7 @@ var builder = WebApplication.CreateBuilder(args);
 // This adds Azure App Configuration and Azure Key Vault when their addresses are configured.
 builder.Configuration.AddAzureConfigurationSources(builder.Environment);
 
-// Application: handlers and validators, wrapped in the logging and validation decorators.
+// Application: handlers and validators, run by MediatR inside the logging and validation behaviors.
 builder.Services.AddApplication();
 // Infrastructure: DbContext, repositories, file store, Identity, JWT issuing, secret provider.
 builder.Services.AddInfrastructure(builder.Configuration);

@@ -1,13 +1,13 @@
 using System.Diagnostics;
-using LCR_Application.Common.Messaging;
 using LCR_Application.Common.Results;
+using MediatR;
 using Microsoft.Extensions.Logging;
 
 namespace LCR_Application.Common.Behaviors;
 
 /// <summary>
 /// Logs the start, the outcome and the duration of every request. It is the outermost
-/// decorator, so it also sees validation failures. Request bodies are not logged,
+/// behavior, so it also sees validation failures. Request bodies are not logged,
 /// because they can hold personal data.
 /// </summary>
 internal static partial class RequestLog
@@ -58,32 +58,14 @@ internal static partial class RequestLog
         typeof(TRequest).DeclaringType is { } outer ? $"{outer.Name}.{typeof(TRequest).Name}" : typeof(TRequest).Name;
 }
 
-internal sealed class LoggingCommandHandlerDecorator<TCommand>(
-    ICommandHandler<TCommand> inner,
-    ILogger<LoggingCommandHandlerDecorator<TCommand>> logger)
-    : ICommandHandler<TCommand>
-    where TCommand : ICommand
+/// <summary>Runs <see cref="RequestLog"/> around every request sent through MediatR.</summary>
+internal sealed class LoggingBehavior<TRequest, TResponse>(ILogger<LoggingBehavior<TRequest, TResponse>> logger)
+    : IPipelineBehavior<TRequest, TResponse>
+    where TRequest : notnull
+    where TResponse : Result
 {
-    public Task<Result> HandleAsync(TCommand command, CancellationToken cancellationToken = default) =>
-        RequestLog.RunAsync(logger, RequestLog.NameOf<TCommand>(), () => inner.HandleAsync(command, cancellationToken));
-}
-
-internal sealed class LoggingCommandHandlerDecorator<TCommand, TResponse>(
-    ICommandHandler<TCommand, TResponse> inner,
-    ILogger<LoggingCommandHandlerDecorator<TCommand, TResponse>> logger)
-    : ICommandHandler<TCommand, TResponse>
-    where TCommand : ICommand<TResponse>
-{
-    public Task<Result<TResponse>> HandleAsync(TCommand command, CancellationToken cancellationToken = default) =>
-        RequestLog.RunAsync(logger, RequestLog.NameOf<TCommand>(), () => inner.HandleAsync(command, cancellationToken));
-}
-
-internal sealed class LoggingQueryHandlerDecorator<TQuery, TResponse>(
-    IQueryHandler<TQuery, TResponse> inner,
-    ILogger<LoggingQueryHandlerDecorator<TQuery, TResponse>> logger)
-    : IQueryHandler<TQuery, TResponse>
-    where TQuery : IQuery<TResponse>
-{
-    public Task<Result<TResponse>> HandleAsync(TQuery query, CancellationToken cancellationToken = default) =>
-        RequestLog.RunAsync(logger, RequestLog.NameOf<TQuery>(), () => inner.HandleAsync(query, cancellationToken));
+    public Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken)
+    {
+        return RequestLog.RunAsync(logger, RequestLog.NameOf<TRequest>(), () => next(cancellationToken));
+    }
 }

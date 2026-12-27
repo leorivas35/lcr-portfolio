@@ -33,7 +33,7 @@ public static class UpdateProfile
     internal sealed class Handler(IRepository<Profile> profiles, IUnitOfWork unitOfWork)
         : ICommandHandler<Command>
     {
-        public async Task<Result> HandleAsync(Command command, CancellationToken cancellationToken = default)
+        public async Task<Result> Handle(Command command, CancellationToken cancellationToken)
         {
             var profile = await profiles.GetByIdAsync(command.Id, cancellationToken);
             if (profile is null)

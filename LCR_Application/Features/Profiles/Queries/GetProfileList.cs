@@ -37,7 +37,7 @@ public static class GetProfileList
     /// <summary>
     /// Runs the query. The reading itself is delegated to <see cref="IProfileReadService"/>,
     /// which Infrastructure implements; this handler only adapts the answer to a <see cref="Result{TValue}"/>.
-    /// Validation and logging wrap it through the decorators registered in DependencyInjection.
+    /// Validation and logging wrap it through the MediatR behaviors registered in DependencyInjection.
     /// </summary>
     /// <param name="profiles">The read service, injected by the DI container.</param>
     internal sealed class Handler(IProfileReadService profiles)
@@ -47,9 +47,7 @@ public static class GetProfileList
         /// <param name="query">Page number, page size and optional search term.</param>
         /// <param name="cancellationToken">Cancels the database query.</param>
         /// <returns>A successful result holding the page (an empty page is still a success).</returns>
-        public async Task<Result<PagedResult<ProfileListItemDto>>> HandleAsync(
-            Query query,
-            CancellationToken cancellationToken = default)
+        public async Task<Result<PagedResult<ProfileListItemDto>>> Handle(Query query, CancellationToken cancellationToken)
         {
             return await profiles.GetListAsync(query.Page, query.PageSize, query.Search, cancellationToken);
         }

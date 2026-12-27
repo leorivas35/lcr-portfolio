@@ -1,12 +1,12 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using LCR_Application.Common.Messaging;
 using LCR_Application.Common.Persistence;
 using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
 using LCR_Application.Features.Profiles.Commands;
 using LCR_Domain.Entities;
+using MediatR;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -57,7 +57,7 @@ public sealed class ProfileRulesConfigurationTests : IAsyncDisposable
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
-    // CreateProfile has no endpoint yet, so its rule is checked through the decorated handler.
+    // CreateProfile has no endpoint yet, so its rule is checked through the MediatR pipeline.
     [Theory]
     [InlineData("leo rivas", false)]
     [InlineData("Software engineer", true)]
@@ -65,9 +65,9 @@ public sealed class ProfileRulesConfigurationTests : IAsyncDisposable
     public async Task Create_profile_needs_a_description_that_differs_from_the_name(string? description, bool accepted)
     {
         await using var scope = _factory.Services.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<CreateProfile.Command, Guid>>();
+        var sender = scope.ServiceProvider.GetRequiredService<ISender>();
 
-        var result = await handler.HandleAsync(new CreateProfile.Command("Leo Rivas", description), Ct);
+        var result = await sender.Send(new CreateProfile.Command("Leo Rivas", description), Ct);
 
         Assert.Equal(accepted, result.IsSuccess);
         if (!accepted)

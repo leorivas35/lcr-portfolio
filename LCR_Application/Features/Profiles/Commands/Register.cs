@@ -42,7 +42,7 @@ public static class Register
 
     internal sealed class Handler(IIdentityService identity) : ICommandHandler<Command, Response>
     {
-        public async Task<Result<Response>> HandleAsync(Command command, CancellationToken cancellationToken = default)
+        public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {
             var email = command.Email.Trim();
             var result = await identity.RegisterAsync(email, command.Password, command.Name.Trim(), cancellationToken);
