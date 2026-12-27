@@ -4,8 +4,12 @@ These are the working rules for back-end development in LCR Portfolio. Unlike th
 elsewhere in `Docs/`, this file is a specification: new code should follow it.
 
 - **Requested by:** Leo, December 27, 2026
+- **Applies to:** `LCR_API`, `LCR_Application`, `LCR_Domain`, `LCR_Infrastructure` and `LCR_Tests`
 - **Status:** the rules in sections 1 to 5 are agreed, except where a line is marked *Proposed*.
   The code does not follow all of them yet; section 6 lists the gaps.
+
+**What the back end is for:** storing and serving files, such as PDFs and music. It runs on
+.NET 10 with SQL Server, and its client is `LCR_Web`, the Angular front end.
 
 ## Contents
 
@@ -25,6 +29,9 @@ elsewhere in `Docs/`, this file is a specification: new code should follow it.
 - Combine **Clean Architecture** (which way dependencies point) with **Event-Driven
   Architecture** (how parts react to each other), and model the business with
   **Domain-Driven Design** (DDD).
+- Explain the patterns as the work goes, because this project is also for study: say which pattern
+  a change uses, why it fits, and what it costs.
+- Cover new code with tests, and keep it buildable in an Azure Pipelines build.
 - Record every change or update in a Markdown file in `Docs/`. Update the file that already
   covers the subject, and create one only if none exists. Changes to these rules go in the
   [change log](#8-change-log).
@@ -150,15 +157,15 @@ A domain event records something that has happened in the business, named in the
 - Domain defines its own `IDomainEvent`. Application wraps it in a MediatR `INotification`, so
   Domain needs no MediatR reference.
 
-*Proposed* until the event question in section 7 is answered:
+Events stay **in process**: there is no message broker and no outbox.
+
+*Proposed* for how they are published:
 
 1. The Unit of Work publishes the collected events **just before** it saves. Handlers that change
    the database then take part in the same transaction, and a failing handler cancels it all.
-2. Work that leaves the database, such as email or a message to another system, must not run
-   in those handlers, because it cannot be rolled back. Write it to an **outbox** table in the
-   same transaction, and let a background service deliver it. Delivery can repeat, so its
-   consumers must be idempotent (safe to run twice).
-3. Add the outbox when the first such event appears, not before.
+2. Work that leaves the database, such as sending an email, must not run in those handlers,
+   because it cannot be rolled back. No feature needs this yet. The usual answer is an **outbox**
+   table, so raise the question again when the first such feature appears.
 
 ## 6. Where the code stands today
 
@@ -171,6 +178,7 @@ Reviewed on December 27, 2026, at commit `52fea4a`.
 | Queries use `.AsNoTracking()` and DTOs | In place in `ProfileReadService` and `StoredFileStore.FindAsync` |
 | MediatR | **Missing.** Handlers use the project's own `ICommandHandler` and `IQueryHandler` |
 | Domain events | **Missing** |
+| Azure Pipelines build | **Missing** |
 | Aggregates protect their state | **Gap.** `Profile` has public setters and no behavior |
 | Repositories are write-only | **Gap.** `IRepository.Query()` offers reads. No code calls it, so it can be removed |
 | Every write goes through the Unit of Work | **Gap.** `StoredFileStore.UpdateAsync` uses `ExecuteUpdateAsync`, so it does not load the old file (up to 50 MB by default). `IdentityService.RegisterAsync` runs its own transaction, because ASP.NET Core Identity saves the user itself |
@@ -182,9 +190,7 @@ in the same pull request that adds MediatR.
 
 | Question | Until it is answered |
 |---|---|
-| The request says "any development within **x**". What is x? | The rules apply to the back-end projects |
-| Do the existing handlers move to MediatR, or only new features? | No existing code changes |
-| Are in-process domain events enough, or is a message broker needed? | In-process, as proposed in section 5 |
+| Should events be published before the save, as section 5 proposes? | Section 5 is the default |
 
 ## 8. Change log
 
@@ -192,4 +198,5 @@ Add the newest entry at the top.
 
 | Date | Change |
 |---|---|
+| 2026-12-27 | Recorded Leo's answers: scope, purpose, in-process events, tests and pipeline, explaining patterns, and moving all existing handlers to MediatR. |
 | 2026-12-27 | Created the guidelines from Leo's requirements, with a review of the current code. |
