@@ -25,6 +25,8 @@ Rules that always apply:
 - Do not put the JWT in browser storage. The front end keeps it in memory only.
 - Do not use the EF Core in-memory provider in tests.
 - Every new endpoint needs both a unit suite and an integration suite.
+- Mirror API contract changes (DTO fields, account limits) in `LCR_Web`, which copies them by
+  hand: `ACCOUNT_LIMITS` and the DTO interfaces. Backend tests do not catch a mismatch.
 
 ## Architecture
 
@@ -108,8 +110,8 @@ LCR_API ──► LCR_Application ──► LCR_Domain
   (`AuthRateLimitPolicy`, `AuthRateLimitPermits`), and `ApiServiceCollectionExtensions` and the
   tests reuse them. Change the limit there, not as a literal.
 - Another user's profile or file answers **404, not 403**, so ids cannot be probed.
-  The rules live in `ProfileAccess` and `StoredFileAccess`. Files are deliberately
-  owner-only, even for admins.
+  The rules live in `ProfileAccess` and `StoredFileAccess`. Profiles and their addresses are
+  readable by the owner and by admins. Files are deliberately owner-only, even for admins.
 - `CreateProfile`, `UpdateProfile`, `DeleteProfile`, `GetProfileList` and `GetProfileSingle`
   have handlers but no endpoints, and **they do no access checks**. Add checks before exposing
   them (`GetProfileById` is the checked version of `GetProfileSingle`).
@@ -139,7 +141,7 @@ Run from the repository root. The .NET 10 SDK is required.
 ```bash
 dotnet build LCRPortfolio.sln                      # build the solution
 dotnet run --project LCR_API                       # run the API (http profile, port 5048)
-dotnet run --project LCR_API --launch-profile https
+dotnet run --project LCR_API --launch-profile https  # not with LCR_Web: redirects 5048 to 7245, past its dev proxy
 
 dotnet test --solution LCRPortfolio.sln            # all tests
 dotnet test --project LCR_Tests/LCR_UnitTests      # unit tests

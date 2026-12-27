@@ -21,8 +21,8 @@ public static class ApiServiceCollectionExtensions
     /// <summary>Controllers, problem details, the current user and the upload limits.</summary>
     public static IServiceCollection AddApiCore(this IServiceCollection services)
     {
+        // "Document"/"Image" instead of 0/1 in JSON, easier to read in the Angular client.
         services.AddControllers()
-            // "Document"/"Image" instead of 0/1 in JSON, easier to read in the Angular client.
             .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
         services.AddProblemDetails();

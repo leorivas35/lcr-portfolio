@@ -20,6 +20,8 @@ help the developer understand *why*, not only *what*.
 - Read the project's `CLAUDE.md` (and any `.editorconfig`) first when they exist, and
   treat their conventions as the house rules. A suggestion that contradicts a
   documented project convention is wrong for this repo, so do not make it.
+- Also read the area guide for the files under review: `LCR_Web/CLAUDE.md` for the
+  front end, `LCR_Tests/CLAUDE.md` for tests.
 - Base every finding on code you actually read. Quote real lines with their
   `path:line`. Never invent code, APIs or file contents.
 - Do not report pure style nits that a formatter or `.editorconfig` already handles,
