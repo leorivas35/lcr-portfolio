@@ -1,9 +1,9 @@
 ﻿using LCR_API.Features.Archive;
 using LCR_Application.Common.Files;
-using LCR_Application.Common.Messaging;
 using LCR_Application.Common.Results;
 using LCR_Application.Features.FileDocuments;
 using LCR_Application.Features.FileImages;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LCR_UnitTests.Api.Archive;
@@ -11,13 +11,13 @@ namespace LCR_UnitTests.Api.Archive;
 /// <summary>ArchiveController.UpdateFile: PUT api/archive/{id} (multipart/form-data).</summary>
 public sealed class UpdateFileTests
 {
-    private readonly ICommandHandler<UpdateFileDocument.Command, StoredFileDto> _documents =
-        Substitute.For<ICommandHandler<UpdateFileDocument.Command, StoredFileDto>>();
+    private readonly ISender _sender = Substitute.For<ISender>();
+    private readonly ArchiveController _controller;
 
-    private readonly ICommandHandler<UpdateFileImage.Command, StoredFileDto> _images =
-        Substitute.For<ICommandHandler<UpdateFileImage.Command, StoredFileDto>>();
-
-    private readonly ArchiveController _controller = ControllerTestContext.Create<ArchiveController>();
+    public UpdateFileTests()
+    {
+        _controller = ControllerTestContext.Prepare(new ArchiveController(_sender));
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -31,12 +31,12 @@ public sealed class UpdateFileTests
     {
         var id = Guid.NewGuid();
         var dto = Dto(id, StoredFileKind.Document);
-        _documents.HandleAsync(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(Result.Success(dto));
+        _sender.Send(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(Result.Success(dto));
 
-        var result = await _controller.UpdateFile(id, new UpdateFileRequest { Name = "Renamed", Description = "notes" }, _documents, _images, Ct);
+        var result = await _controller.UpdateFile(id, new UpdateFileRequest { Name = "Renamed", Description = "notes" }, Ct);
 
         Assert.Same(dto, Assert.IsType<OkObjectResult>(result.Result).Value);
-        await _documents.Received(1).HandleAsync(
+        await _sender.Received(1).Send(
             Arg.Is<UpdateFileDocument.Command>(c => c.Id == id && c.Name == "Renamed" && c.Description == "notes" && c.File == null),
             Arg.Any<CancellationToken>());
     }
@@ -45,12 +45,12 @@ public sealed class UpdateFileTests
     public async Task Passes_a_new_file_to_the_handler()
     {
         var id = Guid.NewGuid();
-        _documents.HandleAsync(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(Result.Success(Dto(id, StoredFileKind.Document)));
+        _sender.Send(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(Result.Success(Dto(id, StoredFileKind.Document)));
         var request = new UpdateFileRequest { Name = "CV", File = CreateFileTests.FormFile("cv.docx", "application/msword") };
 
-        await _controller.UpdateFile(id, request, _documents, _images, Ct);
+        await _controller.UpdateFile(id, request, Ct);
 
-        await _documents.Received(1).HandleAsync(
+        await _sender.Received(1).Send(
             Arg.Is<UpdateFileDocument.Command>(c => c.File != null && c.File.FileName == "cv.docx" && c.File.ContentType == "application/msword"),
             Arg.Any<CancellationToken>());
     }
@@ -59,10 +59,10 @@ public sealed class UpdateFileTests
     public async Task Falls_back_to_images_when_the_id_is_not_a_document()
     {
         var id = Guid.NewGuid();
-        _documents.HandleAsync(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
-        _images.HandleAsync(Arg.Any<UpdateFileImage.Command>(), Arg.Any<CancellationToken>()).Returns(Result.Success(Dto(id, StoredFileKind.Image)));
+        _sender.Send(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
+        _sender.Send(Arg.Any<UpdateFileImage.Command>(), Arg.Any<CancellationToken>()).Returns(Result.Success(Dto(id, StoredFileKind.Image)));
 
-        var result = await _controller.UpdateFile(id, new UpdateFileRequest { Name = "Me" }, _documents, _images, Ct);
+        var result = await _controller.UpdateFile(id, new UpdateFileRequest { Name = "Me" }, Ct);
 
         var dto = Assert.IsType<StoredFileDto>(Assert.IsType<OkObjectResult>(result.Result).Value);
         Assert.Equal(StoredFileKind.Image, dto.Kind);
@@ -72,10 +72,10 @@ public sealed class UpdateFileTests
     public async Task Answers_404_for_an_unknown_or_foreign_file()
     {
         var id = Guid.NewGuid();
-        _documents.HandleAsync(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
-        _images.HandleAsync(Arg.Any<UpdateFileImage.Command>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
+        _sender.Send(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
+        _sender.Send(Arg.Any<UpdateFileImage.Command>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
 
-        var result = await _controller.UpdateFile(id, new UpdateFileRequest { Name = "x" }, _documents, _images, Ct);
+        var result = await _controller.UpdateFile(id, new UpdateFileRequest { Name = "x" }, Ct);
 
         Assert.Equal(404, ControllerTestContext.Problem(result).Status);
     }
@@ -83,13 +83,13 @@ public sealed class UpdateFileTests
     [Fact]
     public async Task Answers_400_when_validation_fails()
     {
-        _documents.HandleAsync(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>())
+        _sender.Send(Arg.Any<UpdateFileDocument.Command>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<StoredFileDto>(Error.Validation("Name", "'Name' must not be empty.")));
 
-        var result = await _controller.UpdateFile(Guid.NewGuid(), new UpdateFileRequest { Name = "" }, _documents, _images, Ct);
+        var result = await _controller.UpdateFile(Guid.NewGuid(), new UpdateFileRequest { Name = "" }, Ct);
 
         var problem = Assert.IsType<ValidationProblemDetails>(ControllerTestContext.Problem(result));
         Assert.Contains("Name", problem.Errors.Keys);
-        await _images.DidNotReceiveWithAnyArgs().HandleAsync(default!, Ct);
+        await _sender.DidNotReceive().Send(Arg.Any<UpdateFileImage.Command>(), Arg.Any<CancellationToken>());
     }
 }

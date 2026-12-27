@@ -65,7 +65,7 @@ DDD rules:
 
 | Library | Version | License | Used for |
 |---|---|---|---|
-| MediatR | **12.5.0**, pinned | Apache-2.0 | Dispatching commands, queries and domain events |
+| MediatR | **12.5.0**, pinned (installed) | Apache-2.0 | Dispatching commands, queries and domain events |
 | FluentValidation | 12.2.0 (already installed) | Apache-2.0 | Validating requests |
 | Entity Framework Core | 10.0.x (already installed) | MIT | Persistence |
 
@@ -85,9 +85,27 @@ recommends the MIT-licensed `Mediator` package for that reason. For this project
 decision here takes precedence. Keep MediatR types out of Domain, and behind the project's own
 `ICommand` and `IQuery` interfaces, so that it can be replaced later.
 
-**Validation.** Validators run in a MediatR pipeline behavior before the handler, in the order
-Logging, Validation, Handler. A failure returns a `Result` with a validation error; it does not
-throw. Validators check the shape of the request, and aggregates enforce business rules.
+### How a request runs
+
+```
+Controller ──► ISender.Send ──► LoggingBehavior ──► ValidationBehavior ──► Handler
+```
+
+- **Mediator pattern:** the controller sends a message and does not know which class handles it.
+  This keeps controllers thin and free of handler dependencies. The cost is that you can no longer
+  jump from the call straight to the handler, and that a missing handler is only noticed when the
+  request is sent. `MediatorPipelineTests` checks that every command and query has a handler.
+- **Pipeline behavior:** a class that wraps every handler, like ASP.NET Core middleware wraps
+  every HTTP request. Calling `next` continues to the handler. Use one for work that every
+  request needs, so that no handler repeats it. Both are registered in `AddApplication()`, and
+  the first one added is the outermost.
+- **Project interfaces:** handlers implement `ICommandHandler` or `IQueryHandler`, which build on
+  MediatR's `IRequestHandler`. The names show which side of CQRS a handler is on, and make every
+  request return a `Result`.
+
+**Validation.** Validators run in `ValidationBehavior`, before the handler. A failure returns a
+`Result` with a validation error; it does not throw. Validators check the shape of the request,
+and aggregates enforce business rules.
 
 ## 4. CQRS rules
 
@@ -110,7 +128,7 @@ throw. Validators check the shape of the request, and aggregates enforce busines
 
 ```csharp
 internal sealed class Handler(IRepository<Profile> profiles, IUnitOfWork unitOfWork)
-    : IRequestHandler<Command, Result>
+    : ICommandHandler<Command>
 {
     public async Task<Result> Handle(Command command, CancellationToken cancellationToken)
     {
@@ -169,22 +187,19 @@ Events stay **in process**: there is no message broker and no outbox.
 
 ## 6. Where the code stands today
 
-Reviewed on December 27, 2026, at commit `52fea4a`.
+Reviewed on December 27, 2026, after the move to MediatR.
 
 | Rule | Today |
 |---|---|
 | Clean Architecture layers | In place |
-| FluentValidation before each handler | In place, through decorators instead of a MediatR behavior |
+| FluentValidation before each handler | In place, through `ValidationBehavior` |
 | Queries use `.AsNoTracking()` and DTOs | In place in `ProfileReadService` and `StoredFileStore.FindAsync` |
-| MediatR | **Missing.** Handlers use the project's own `ICommandHandler` and `IQueryHandler` |
+| MediatR | In place for every use case |
 | Domain events | **Missing** |
 | Azure Pipelines build | **Missing** |
 | Aggregates protect their state | **Gap.** `Profile` has public setters and no behavior |
 | Repositories are write-only | **Gap.** `IRepository.Query()` offers reads. No code calls it, so it can be removed |
 | Every write goes through the Unit of Work | **Gap.** `StoredFileStore.UpdateAsync` uses `ExecuteUpdateAsync`, so it does not load the old file (up to 50 MB by default). `IdentityService.RegisterAsync` runs its own transaction, because ASP.NET Core Identity saves the user itself |
-
-`CLAUDE.md` still describes "CQRS without a mediator", which matches the current code. Update it
-in the same pull request that adds MediatR.
 
 ## 7. Open questions
 
@@ -198,5 +213,6 @@ Add the newest entry at the top.
 
 | Date | Change |
 |---|---|
+| 2026-12-27 | Moved all use cases to MediatR 12.5.0: controllers send through `ISender`, and two pipeline behaviors replace the logging and validation decorators. Added "How a request runs" to section 3. |
 | 2026-12-27 | Recorded Leo's answers: scope, purpose, in-process events, tests and pipeline, explaining patterns, and moving all existing handlers to MediatR. |
 | 2026-12-27 | Created the guidelines from Leo's requirements, with a review of the current code. |

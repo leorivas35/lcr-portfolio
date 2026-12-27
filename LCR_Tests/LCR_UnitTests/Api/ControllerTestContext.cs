@@ -5,19 +5,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace LCR_UnitTests.Api;
 
-/// <summary>Creates a controller with just enough MVC plumbing to build ProblemDetails and touch the response.</summary>
+/// <summary>Gives a controller just enough MVC plumbing to build ProblemDetails and touch the response.</summary>
 internal static class ControllerTestContext
 {
     private static readonly IServiceProvider s_services = BuildServices();
 
-    public static TController Create<TController>()
-        where TController : ControllerBase, new()
+    public static TController Prepare<TController>(TController controller)
+        where TController : ControllerBase
     {
-        return new TController
-        {
-            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = s_services } },
-            ProblemDetailsFactory = s_services.GetRequiredService<ProblemDetailsFactory>(),
-        };
+        controller.ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext { RequestServices = s_services } };
+        controller.ProblemDetailsFactory = s_services.GetRequiredService<ProblemDetailsFactory>();
+        return controller;
     }
 
     /// <summary>Reads the ProblemDetails out of an error result.</summary>

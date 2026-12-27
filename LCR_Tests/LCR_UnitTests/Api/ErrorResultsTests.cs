@@ -8,7 +8,7 @@ public sealed class ErrorResultsTests
 {
     private sealed class TestController : ControllerBase;
 
-    private static TestController NewController() => ControllerTestContext.Create<TestController>();
+    private static TestController NewController() => ControllerTestContext.Prepare(new TestController());
 
     [Theory]
     [InlineData(ErrorType.NotFound, 404)]
