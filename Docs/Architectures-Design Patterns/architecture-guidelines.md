@@ -5,8 +5,8 @@ elsewhere in `Docs/`, this file is a specification: new code should follow it.
 
 - **Requested by:** Leo, December 27, 2026
 - **Applies to:** `LCR_API`, `LCR_Application`, `LCR_Domain`, `LCR_Infrastructure` and `LCR_Tests`
-- **Status:** the rules in sections 1 to 5 are agreed, except where a line is marked *Proposed*.
-  The code does not follow all of them yet; section 6 lists the gaps.
+- **Status:** the rules in sections 1 to 6 are agreed, except where a line is marked *Proposed*.
+  The code does not follow all of them yet; section 7 lists the gaps.
 
 **What the back end is for:** storing and serving files, such as PDFs and music. It runs on
 .NET 10 with SQL Server, and its client is `LCR_Web`, the Angular front end.
@@ -18,9 +18,10 @@ elsewhere in `Docs/`, this file is a specification: new code should follow it.
 3. [Required libraries](#3-required-libraries)
 4. [CQRS rules](#4-cqrs-rules)
 5. [Domain events](#5-domain-events)
-6. [Where the code stands today](#6-where-the-code-stands-today)
-7. [Open questions](#7-open-questions)
-8. [Change log](#8-change-log)
+6. [Build pipeline](#6-build-pipeline)
+7. [Where the code stands today](#7-where-the-code-stands-today)
+8. [Open questions](#8-open-questions)
+9. [Change log](#9-change-log)
 
 ## 1. Role and approach
 
@@ -34,7 +35,7 @@ elsewhere in `Docs/`, this file is a specification: new code should follow it.
 - Cover new code with tests, and keep it buildable in an Azure Pipelines build.
 - Record every change or update in a Markdown file in `Docs/`. Update the file that already
   covers the subject, and create one only if none exists. Changes to these rules go in the
-  [change log](#8-change-log).
+  [change log](#9-change-log).
 
 ## 2. Architecture
 
@@ -123,7 +124,7 @@ and aggregates enforce business rules.
 - The handler calls `IUnitOfWork.SaveChangesAsync` **once**, as its last step. Repositories and
   domain event handlers never save.
 - Avoid `ExecuteUpdateAsync` and `ExecuteDeleteAsync` in commands. They write immediately and
-  bypass the change tracker, so they fall outside the Unit of Work. Section 6 lists the one
+  bypass the change tracker, so they fall outside the Unit of Work. Section 7 lists the one
   existing exception.
 
 ```csharp
@@ -185,7 +186,58 @@ Events stay **in process**: there is no message broker and no outbox.
    because it cannot be rolled back. No feature needs this yet. The usual answer is an **outbox**
    table, so raise the question again when the first such feature appears.
 
-## 6. Where the code stands today
+## 6. Build pipeline
+
+`azure-pipelines.yml`, in the repository root, is the **Continuous Integration** (CI) build. CI
+means that every change is built and tested automatically on a clean machine, so a break shows up
+in the pull request and not after the merge. The pipeline does not deploy anything.
+
+```
+Install SDK ──► Restore ──► Build (Release) ──► Test ──► Publish test results and coverage
+```
+
+It runs for every pull request, and for every push to `main`. Changes only in `Docs/`,
+`LCR_Web/`, `reports/` or `research_notes/` do not start it.
+
+| Choice | Why | Cost |
+|---|---|---|
+| Pipeline as code: a YAML file in the repository | Build changes are reviewed in pull requests, and old commits keep the build that fits them | The pipeline still has to be created once in Azure DevOps |
+| One job | The API and both test projects share one build, and a free private project runs one job at a time | A larger test suite may need to be split later |
+| `ubuntu-24.04`, not `ubuntu-latest` | The build machine changes only when we decide | Someone has to raise the version |
+| `Release` configuration | Tests run against the optimized code that would be deployed | None in practice |
+| Plain `dotnet` commands for restore, build and test | The same commands run on your machine. The .NET task adds its own test arguments, and some do not fit Microsoft.Testing.Platform | Results need their own publishing step |
+| Test results are published even when a test fails | A failed run is when the details are needed | None |
+| Pull requests to any branch, not only `main` | Stacked pull requests are tested too | More runs |
+
+The integration tests replace the data boundary with fakes, so the build needs **no SQL Server and
+no secrets**. Keep it free of secrets: the GitHub repository is public, and a pull request can
+change the code that the build runs. The build also does not prove that EF Core queries, mappings
+or migrations work.
+
+Coverage is a report, not a gate: a low number does not fail the build. It counts the EF Core
+migrations too, which makes `LCR_Infrastructure` look worse than it is.
+
+### Run the same checks locally
+
+```bash
+dotnet restore LCRPortfolio.sln
+dotnet build LCRPortfolio.sln --configuration Release --no-restore
+dotnet test --solution LCRPortfolio.sln --configuration Release --no-build
+```
+
+### Create the pipeline (once)
+
+1. In Azure DevOps, open the project and choose **Pipelines > New pipeline > GitHub**.
+2. Sign in, approve the Azure Pipelines GitHub App for `leorivas35/lcr-portfolio`, and select it.
+3. Choose **Existing Azure Pipelines YAML file**, the branch that has the file, and
+   `/azure-pipelines.yml`. Then choose **Run**.
+4. If the run stops with "No hosted parallelism has been purchased or granted", the organization
+   has no free build machines yet. Request them from
+   [Microsoft's parallel jobs page](https://learn.microsoft.com/azure/devops/pipelines/licensing/concurrent-jobs).
+   Approval can take several business days.
+5. To block merging when the build fails, require its check in the GitHub branch rules for `main`.
+
+## 7. Where the code stands today
 
 Reviewed on December 27, 2026, after the move to MediatR.
 
@@ -196,23 +248,24 @@ Reviewed on December 27, 2026, after the move to MediatR.
 | Queries use `.AsNoTracking()` and DTOs | In place in `ProfileReadService` and `StoredFileStore.FindAsync` |
 | MediatR | In place for every use case |
 | Domain events | **Missing** |
-| Azure Pipelines build | **Missing** |
+| Azure Pipelines build | `azure-pipelines.yml` is written. The pipeline still has to be created in Azure DevOps (section 6) |
 | Aggregates protect their state | **Gap.** `Profile` has public setters and no behavior |
 | Repositories are write-only | **Gap.** `IRepository.Query()` offers reads. No code calls it, so it can be removed |
 | Every write goes through the Unit of Work | **Gap.** `StoredFileStore.UpdateAsync` uses `ExecuteUpdateAsync`, so it does not load the old file (up to 50 MB by default). `IdentityService.RegisterAsync` runs its own transaction, because ASP.NET Core Identity saves the user itself |
 
-## 7. Open questions
+## 8. Open questions
 
 | Question | Until it is answered |
 |---|---|
 | Should events be published before the save, as section 5 proposes? | Section 5 is the default |
 
-## 8. Change log
+## 9. Change log
 
 Add the newest entry at the top.
 
 | Date | Change |
 |---|---|
+| 2026-12-27 | Added `azure-pipelines.yml`, which builds the solution and runs both test projects, and section 6 to explain it. Later sections moved down by one. |
 | 2026-12-27 | Moved all use cases to MediatR 12.5.0: controllers send through `ISender`, and two pipeline behaviors replace the logging and validation decorators. Added "How a request runs" to section 3. |
 | 2026-12-27 | Recorded Leo's answers: scope, purpose, in-process events, tests and pipeline, explaining patterns, and moving all existing handlers to MediatR. |
 | 2026-12-27 | Created the guidelines from Leo's requirements, with a review of the current code. |
