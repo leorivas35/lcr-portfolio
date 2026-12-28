@@ -1,0 +1,31 @@
+{
+  "ConfigurationRules": {
+    "Providers": {
+      "AzureKeyVault": {
+        "Name": "Azure Key Vault Configuration Provider"
+      },
+      "AzureAppConfiguration": {
+        "Name": "Azure App Configuration Provider"
+      },
+      "File": {
+        "Name": "File Configuration Provider",
+        "AllowedFormats": [ "JSON" ]
+      },
+      "Custom": {
+        "Name": "Custom configuration provider"
+      },
+      "EnvironmentVariables": {
+        "Name": "Environment Variables Configuration Provider",
+        "Sources": [
+          "Azure App Service app settings"
+        ],
+        "ConnectionStringPrefixes": [
+          "SQLCONNSTR_",
+          "SQLAZURECONNSTR_",
+          "SERVICEBUSCONNSTR_",
+          "DOCDBCONNSTR_"
+        ]
+      }
+    }
+  }
+}

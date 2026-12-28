@@ -50,6 +50,7 @@ Young starts by analyzing the default N-tier architecture used across most proje
   * **Scaling bottleneck:** A single centralized RDBMS is difficult to scale horizontally (though many systems do not require extreme scaling).
 
 ---
+[Back to Top](#table-of-contents)
 
 ## 2. Task-Based User Interface
 
@@ -65,6 +66,7 @@ In a DTO up/down system, **user intent is lost**. Knowing *that* a customer's ad
 * **Task-Based (Inductive) UI:** Guides users through explicit workflows (e.g., a "Deactivate" action link that opens a focused screen requesting the deactivation comment). This maps cleanly to building Commands and improves UX.
 
 ---
+[Back to Top](#table-of-contents)
 
 ## 3. Command and Query Responsibility Segregation (CQRS)
 
@@ -84,6 +86,7 @@ Derived from Bertrand Meyer's **Command-Query Separation (CQS)** principle: a me
 * Separating the read and write data models allows each side to be optimized independently and synchronized via **events**.
 
 ---
+[Back to Top](#table-of-contents)
 
 ## 4. Events as a Storage Mechanism
 
@@ -108,6 +111,7 @@ Derived from Bertrand Meyer's **Command-Query Separation (CQS)** principle: a me
 * **Retroactive Business Intelligence:** Storing *how* state evolved rather than just *what* it is today lets teams answer future analytical questions retroactively by replaying historical events (e.g., analyzing how often users remove items from carts before later buying them).
 
 ---
+[Back to Top](#table-of-contents)
 
 ## 5. Building an Event Storage
 
@@ -129,6 +133,7 @@ Only two core operations are required:
 * Instead, add an auto-incrementing **`SequenceNumber`** (`Long`) column to the `Events` table. A separate **Publisher** process chases the event table asynchronously, forwarding new events to the queue while keeping the initial write to a single low-latency append.
 
 ---
+[Back to Top](#table-of-contents)
 
 ## 6. CQRS and Event Sourcing
 
@@ -144,3 +149,5 @@ Only two core operations are required:
 ### Integration
 * In stereotypical architectures, integration is an afterthought (often resorting to the anti-pattern of integrating through the database) or requires custom hooks for every customer.
 * With CQRS + Event Sourcing, the event stream provides a natural integration boundary for external systems and consumers.
+
+[Back to Top](#table-of-contents)
