@@ -155,6 +155,8 @@ dotnet ef database update --project LCR_Infrastructure
 docker compose up sql                              # SQL Server only, port 1433
 ```
 
+- `azure-pipelines.yml` builds the solution and runs all tests in Azure Pipelines. Keep it free of
+  secrets; section 6 of the architecture guidelines explains it.
 - The API does not apply migrations at startup; run `database update` yourself.
 - `dotnet ef` uses `ApplicationContextFactory`: LocalDB by default, or the server in the
   `LCR_CONNECTION_STRING` environment variable.
