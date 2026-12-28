@@ -34,7 +34,7 @@ public static class CreateProfile
     internal sealed class Handler(IRepository<Profile> profiles, IUnitOfWork unitOfWork)
         : ICommandHandler<Command, Guid>
     {
-        public async Task<Result<Guid>> HandleAsync(Command command, CancellationToken cancellationToken = default)
+        public async Task<Result<Guid>> Handle(Command command, CancellationToken cancellationToken)
         {
             var profile = new Profile
             {

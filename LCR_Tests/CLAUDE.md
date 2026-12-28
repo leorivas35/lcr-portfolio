@@ -4,7 +4,7 @@
   NSubstitute for fakes and `Microsoft.Testing.Extensions.CodeCoverage`. `Xunit` and
   `NSubstitute` are global usings. Pass `TestContext.Current.CancellationToken` to async calls.
 - Every Account and Archive endpoint has a unit suite
-  (`LCR_UnitTests/Api/<Controller>/<Endpoint>Tests.cs`, controller with fake handlers) and an
+  (`LCR_UnitTests/Api/<Controller>/<Endpoint>Tests.cs`, controller with a fake `ISender`) and an
   integration suite (`LCR_IntegrationTests/Api/<Controller>/<Endpoint>EndpointTests.cs`).
   Add both for a new endpoint.
 - Handler, validator and service tests go in `LCR_UnitTests/Application` and

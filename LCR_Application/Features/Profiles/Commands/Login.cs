@@ -33,7 +33,7 @@ public static class Login
 
     internal sealed class Handler(IIdentityService identity, ITokenService tokens) : ICommandHandler<Command, Response>
     {
-        public async Task<Result<Response>> HandleAsync(Command command, CancellationToken cancellationToken = default)
+        public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken)
         {
             var user = await identity.CheckCredentialsAsync(command.Email.Trim(), command.Password, cancellationToken);
             if (user.IsFailure)

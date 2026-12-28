@@ -21,7 +21,7 @@ public static class GetProfileById
     internal sealed class Handler(IProfileReadService profiles, ICurrentUser currentUser)
         : IQueryHandler<Query, GetProfileSingle.ProfileDto>
     {
-        public async Task<Result<GetProfileSingle.ProfileDto>> HandleAsync(Query query, CancellationToken cancellationToken = default)
+        public async Task<Result<GetProfileSingle.ProfileDto>> Handle(Query query, CancellationToken cancellationToken)
         {
             var access = await ProfileAccess.CheckReadAsync(profiles, currentUser, query.Id, cancellationToken);
             if (access.IsFailure)

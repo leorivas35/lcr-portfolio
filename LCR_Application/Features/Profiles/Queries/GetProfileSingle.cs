@@ -42,7 +42,7 @@ public static class GetProfileSingle
         /// <param name="query">Holds the id of the profile to read.</param>
         /// <param name="cancellationToken">Cancels the database query.</param>
         /// <returns>The profile, or a NotFound error when no profile has that id.</returns>
-        public async Task<Result<ProfileDto>> HandleAsync(Query query, CancellationToken cancellationToken = default)
+        public async Task<Result<ProfileDto>> Handle(Query query, CancellationToken cancellationToken)
         {
             var profile = await profiles.GetByIdAsync(query.Id, cancellationToken);
 

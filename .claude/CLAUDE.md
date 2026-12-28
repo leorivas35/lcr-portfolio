@@ -45,17 +45,19 @@ LCR_API ──► LCR_Application ──► LCR_Domain
 - **API** wires everything up. Handlers reach the signed-in user through
   `ICurrentUser`, never `HttpContext`.
 
-### Use cases (CQRS without a mediator)
+### Use cases (CQRS with MediatR)
+
+The rules are in `Docs/Architectures-Design Patterns/architecture-guidelines.md`.
 
 - Each use case is a static class in its own file that holds a `Command` or `Query`
   record, an `internal` `Validator` (FluentValidation), an `internal` `Handler`, and
   its DTOs. See `LCR_Application/Features/Profiles/Commands/CreateProfile.cs`.
 - Handlers implement `ICommandHandler<TCommand>`, `ICommandHandler<TCommand, TResponse>`
-  or `IQueryHandler<TQuery, TResponse>`. Controller actions inject the interface with
-  `[FromServices]`. There is no mediator library, although
-  `Docs/ASP_NET/cqrs-fluentvalidation-mediator-dotnet10.md` discusses one.
-- `AddApplication()` finds handlers and validators by assembly scan and wraps each
-  handler as Logging → Validation → Handler. New ones need no manual registration.
+  or `IQueryHandler<TQuery, TResponse>`, which wrap MediatR's `IRequestHandler`. Controllers
+  inject `ISender` and call `sender.Send(...)`.
+- MediatR is pinned to `[12.5.0]`, the last Apache-2.0 release. Do not upgrade it.
+- `AddApplication()` finds handlers and validators by assembly scan. Pipeline behaviors run
+  each request as Logging → Validation → Handler. New ones need no manual registration.
 - Handlers return `Result` / `Result<T>`. Return an `Error` for expected failures
   (validation, not found, conflict, ...) instead of throwing. In the API,
   `this.ToActionResult(error)` turns it into a ProblemDetails response.
@@ -155,6 +157,8 @@ dotnet ef database update --project LCR_Infrastructure
 docker compose up sql                              # SQL Server only, port 1433
 ```
 
+- `azure-pipelines.yml` builds the solution and runs all tests in Azure Pipelines. Keep it free of
+  secrets; section 6 of the architecture guidelines explains it.
 - The API does not apply migrations at startup; run `database update` yourself.
 - `dotnet ef` uses `ApplicationContextFactory`: LocalDB by default, or the server in the
   `LCR_CONNECTION_STRING` environment variable.

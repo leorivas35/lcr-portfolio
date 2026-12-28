@@ -1,10 +1,10 @@
 ﻿using LCR_API.Features.Archive;
 using LCR_Application.Common.Files;
-using LCR_Application.Common.Messaging;
 using LCR_Application.Common.Results;
 using LCR_Application.Common.Security;
 using LCR_Application.Features.FileDocuments;
 using LCR_Application.Features.FileImages;
+using MediatR;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LCR_UnitTests.Api.Archive;
@@ -12,13 +12,13 @@ namespace LCR_UnitTests.Api.Archive;
 /// <summary>ArchiveController.GetFile: GET api/archive/{id}.</summary>
 public sealed class GetFileTests
 {
-    private readonly IQueryHandler<GetFileDocumentContent.Query, FileDownload> _documents =
-        Substitute.For<IQueryHandler<GetFileDocumentContent.Query, FileDownload>>();
+    private readonly ISender _sender = Substitute.For<ISender>();
+    private readonly ArchiveController _controller;
 
-    private readonly IQueryHandler<GetFileImageContent.Query, FileDownload> _images =
-        Substitute.For<IQueryHandler<GetFileImageContent.Query, FileDownload>>();
-
-    private readonly ArchiveController _controller = ControllerTestContext.Create<ArchiveController>();
+    public GetFileTests()
+    {
+        _controller = ControllerTestContext.Prepare(new ArchiveController(_sender));
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -29,10 +29,10 @@ public sealed class GetFileTests
     {
         var id = Guid.NewGuid();
         var content = new MemoryStream([1, 2, 3]);
-        _documents.HandleAsync(new GetFileDocumentContent.Query(id), Arg.Any<CancellationToken>())
+        _sender.Send(new GetFileDocumentContent.Query(id), Arg.Any<CancellationToken>())
             .Returns(Result.Success(new FileDownload(content, "application/pdf", "resume.pdf", 3)));
 
-        var result = await _controller.GetFile(id, _documents, _images, Ct);
+        var result = await _controller.GetFile(id, Ct);
 
         var file = Assert.IsType<FileStreamResult>(result);
         Assert.Same(content, file.FileStream);
@@ -40,18 +40,18 @@ public sealed class GetFileTests
         Assert.Equal("resume.pdf", file.FileDownloadName);
         Assert.Equal(3, _controller.Response.ContentLength);
         Assert.Equal("nosniff", _controller.Response.Headers.XContentTypeOptions);
-        await _images.DidNotReceiveWithAnyArgs().HandleAsync(default!, Ct);
+        await _sender.DidNotReceive().Send(Arg.Any<GetFileImageContent.Query>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Falls_back_to_images_when_the_id_is_not_a_document()
     {
         var id = Guid.NewGuid();
-        _documents.HandleAsync(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
-        _images.HandleAsync(new GetFileImageContent.Query(id), Arg.Any<CancellationToken>())
+        _sender.Send(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
+        _sender.Send(new GetFileImageContent.Query(id), Arg.Any<CancellationToken>())
             .Returns(Result.Success(new FileDownload(new MemoryStream([9]), "image/png", "me.png", 1)));
 
-        var result = await _controller.GetFile(id, _documents, _images, Ct);
+        var result = await _controller.GetFile(id, Ct);
 
         Assert.Equal("image/png", Assert.IsType<FileStreamResult>(result).ContentType);
     }
@@ -60,11 +60,11 @@ public sealed class GetFileTests
     public async Task Answers_404_when_neither_table_has_the_file()
     {
         var id = Guid.NewGuid();
-        _documents.HandleAsync(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
-        _images.HandleAsync(Arg.Any<GetFileImageContent.Query>(), Arg.Any<CancellationToken>())
+        _sender.Send(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>()).Returns(NotFound(id));
+        _sender.Send(Arg.Any<GetFileImageContent.Query>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<FileDownload>(StoredFileErrors.NotFound(id)));
 
-        var result = await _controller.GetFile(id, _documents, _images, Ct);
+        var result = await _controller.GetFile(id, Ct);
 
         var problem = ControllerTestContext.Problem(result);
         Assert.Equal(404, problem.Status);
@@ -74,22 +74,22 @@ public sealed class GetFileTests
     [Fact]
     public async Task Does_not_try_images_after_a_non_404_error()
     {
-        _documents.HandleAsync(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>())
+        _sender.Send(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>())
             .Returns(Result.Failure<FileDownload>(SecurityErrors.NotSignedIn));
 
-        var result = await _controller.GetFile(Guid.NewGuid(), _documents, _images, Ct);
+        var result = await _controller.GetFile(Guid.NewGuid(), Ct);
 
         Assert.Equal(401, ControllerTestContext.Problem(result).Status);
-        await _images.DidNotReceiveWithAnyArgs().HandleAsync(default!, Ct);
+        await _sender.DidNotReceive().Send(Arg.Any<GetFileImageContent.Query>(), Arg.Any<CancellationToken>());
     }
 
     [Fact]
     public async Task Leaves_the_length_unset_when_it_is_unknown()
     {
-        _documents.HandleAsync(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>())
+        _sender.Send(Arg.Any<GetFileDocumentContent.Query>(), Arg.Any<CancellationToken>())
             .Returns(Result.Success(new FileDownload(Stream.Null, "audio/mpeg", "song.mp3", null)));
 
-        await _controller.GetFile(Guid.NewGuid(), _documents, _images, Ct);
+        await _controller.GetFile(Guid.NewGuid(), Ct);
 
         Assert.Null(_controller.Response.ContentLength);
     }
